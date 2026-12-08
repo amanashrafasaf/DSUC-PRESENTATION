@@ -7,17 +7,15 @@ import { DragBoard, DropZone, MatrixGrid, NumberField, Panel, Range, Token, Tran
 
 import { Pager } from './ProgramView';
 import Squares from './Squares';
-import { arrayInput, matrixExample, matrixInput } from '../programs';
 
 export type ChapterProps={active:boolean; noMotion:boolean; speed:number; theory?:ReactNode; onSample?:(input:string)=>void};
 
-export function ArrayIntro({active,noMotion,onSample,theory}:ChapterProps) {
+export function ArrayIntro({active,noMotion,theory}:ChapterProps) {
   const [slots,setSlots]=useState<(number|null)[]>(Array(5).fill(null));
   const [selected,setSelected]=useState<number|null>(null);
   function place(value:number,index:number){
     setSlots(previous=>previous.map((old,i)=>i===index?value:old===value?null:old));
     setSelected(null);
-    onSample?.(String(index));
   }
   return <div className="array-intro editorial-array-intro">
     {theory}
@@ -32,13 +30,12 @@ export function ArrayIntro({active,noMotion,onSample,theory}:ChapterProps) {
   </div>;
 }
 
-export function ArrayChapter({noMotion,onSample,theory}:ChapterProps) {
+export function ArrayChapter({noMotion,theory}:ChapterProps) {
   const [values,setValues]=useState(tokens);
   const [selected,setSelected]=useState(0);
   function update(next:number[],index:number) {
     setValues(next);
     setSelected(index);
-    onSample?.(arrayInput(next));
   }
   function size(n:number) {
     update(Array.from({length:n},(_,i)=>values[i]??0),Math.min(selected,n-1));
@@ -90,7 +87,7 @@ export function MatrixEditor({m,change,id,noMotion=true,position,select,extra,al
     </div>
   </>;
 }
-export function TwoDimensions({active,noMotion,speed,onSample,theory}:ChapterProps) {
+export function TwoDimensions({active,noMotion,speed,theory}:ChapterProps) {
   const [m,setM]=useState(gridValues);
   const [linear,setLinear]=useState(true);
   const [selected,setSelected]=useState(0);
@@ -98,7 +95,7 @@ export function TwoDimensions({active,noMotion,speed,onSample,theory}:ChapterPro
   const player=usePlayer(m.length*m[0].length,active,speed);
   const i=player.step>0?player.step-1:selected;
   const row=Math.floor(i/m[0].length),col=i%m[0].length;
-  const update=(next:Matrix)=>{setM(next);player.go(0);onSample?.(matrixInput(next));};
+  const update=(next:Matrix)=>{setM(next);player.go(0);};
   const resizeTo=(rows:number,cols:number)=>{update(resize(m,rows,cols));setSelected(0);};
   return <div className="reshape-demo">
     <Panel title="Reshape the sequence" detail={linear?'Linear sequence':`${m.length} × ${m[0].length}`}>
@@ -119,13 +116,13 @@ export function TwoDimensions({active,noMotion,speed,onSample,theory}:ChapterPro
 
 const examples: Record<string,Matrix> = {
   Square: [[3,5],[2,4]],
-  Rectangular: matrixExample,
+  Rectangular: [[2, 4, 1, 5], [7, 8, -2, 3]],
   Zero: [[0,0,0],[0,0,0]]
 };
-export function Matrices({noMotion,onSample,theory}:ChapterProps) {
+export function Matrices({noMotion,theory}:ChapterProps) {
   const [m,setM]=useState(examples.Rectangular);
   const [kind,setKind]=useState('Rectangular');
-  function update(next:Matrix){setM(next);onSample?.(matrixInput(next));}
+  function update(next:Matrix){setM(next);}
   return <div className="matrix-lesson editorial-matrix">
     <aside className="matrix-narrative">
       {theory}
@@ -142,12 +139,12 @@ const total = example.flat().length;
 const order = Array.from({length:total},(_,i)=>(i*7+11)%total);
 const dense = example.map((row,r)=>row.map((value,c)=>value||((r+c)%9+1)));
 
-export function Sparsity({onSample,theory,noMotion}:ChapterProps) {
+export function Sparsity({theory,noMotion}:ChapterProps) {
   const [m,setM]=useState(example);
   const [editing,setEditing]=useState(false);
   const z=m.flat().filter(n=>n===0).length;
   const sparse=100*z/total;
-  function update(next:Matrix){setM(next);onSample?.(matrixInput(next));}
+  function update(next:Matrix){setM(next);}
   const change=(i:number,v:number)=>update(edit(m,i,v));
   return <div className="sparsity-lesson editorial-sparsity">
     {theory}

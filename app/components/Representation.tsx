@@ -144,12 +144,11 @@ export function Reconstruction({active,speed,noMotion}:ChapterProps){
   </div>;
 }
 
-export function MemoryLab({onSample,theory}:ChapterProps){
+export function MemoryLab({theory}:ChapterProps){
   const [[rows,cols,nnz],setValues]=useState([4,5,6]);
   function update(r:number,c:number,n:number){
     const next=Math.min(n,r*c);
     setValues([r,c,next]);
-    onSample?.(`${r} ${c} ${next}`);
   }
   const max=rows*cols;
   const used=storage(rows,cols,nnz);

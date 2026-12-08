@@ -6,7 +6,7 @@ import { college, course, reference, team, topic } from '../chapters';
 import { cArray, example, fields } from '../math';
 import { pdfPath } from '../public-links';
 import { CopyProgram } from './CopyProgram';
-import { programs, runProgram, source } from '../programs';
+import { sparseProgram, runProgram, source } from '../programs';
 import { arrayValues, articleRows, columns, contents, count, entries, gridValues, memory, percentZero, revision, rows, total, zeroCount } from './content';
 
 export const metadata: Metadata = {
@@ -52,19 +52,15 @@ export default function Notes() {
             <p>To rebuild, make a {rows} × {columns} grid of zeros. Set <code>a[0][2]</code> to 3, <code>a[0][4]</code> to 4, then place the remaining stored values the same way.</p>
           </Part>
         </div>
-        {programs.map((program,i)=><div className="print-sheet notes-program" key={program.title} id={`c-program-${i+1}`}>
-          {i===0&&<><Part n={10}><p>Each teaching chapter includes one C program. The browser simulates its output. The source below can be compiled and run in a standard C environment.</p>
-            <ol className="program-index">{programs.map((item,j)=><li key={item.title}><a href={`#c-program-${j+1}`}>{item.title}</a></li>)}</ol></Part>
-            <Part n={11}><p>Enter the sample input in the order shown. The examples accept integers separated by spaces or new lines.</p></Part></>}
-          <section className="notes-part">
-            <h2><span>{String(i+1).padStart(2,'0')}</span>{program.title}</h2>
-            <p>{program.inputGuide}</p>
-            {i===5&&<p><code>compact[0][k]</code> stores a row index, <code>compact[1][k]</code> a column index and <code>compact[2][k]</code> a value. This follows the reference layout in memory. Printing each triplet on its own line makes the output a three-column table. A header is optional and is counted separately below.</p>}
-            {i===6&&<p>The calculation compares populated entries assuming four bytes per integer. The headerless figure excludes separate dimension and count information.</p>}
-            <CopyProgram program={source(program)}/><Program>{source(program).trimEnd()}</Program>
-            <div className="notes-diagrams"><div><h3>Sample input</h3><Program>{program.example}</Program></div><div><h3>Sample output</h3><Program>{runProgram(program,program.example).trimEnd()}</Program></div></div>
-          </section>
-        </div>)}
+        <div className="print-sheet notes-program" id="c-program">
+          <Part n={10}>
+            <p><strong>{sparseProgram.title}.</strong> {sparseProgram.inputGuide}</p>
+            <CopyProgram program={source(sparseProgram)}/><Program>{source(sparseProgram).trimEnd()}</Program>
+          </Part>
+          <Part n={11}>
+            <div className="notes-diagrams"><div><h3>Sample input</h3><Program>{sparseProgram.example}</Program></div><div><h3>Sample output</h3><Program>{runProgram(sparseProgram,sparseProgram.example).trimEnd()}</Program></div></div>
+          </Part>
+        </div>
         <div className="print-sheet">
           <Part n={12}>
             <p>Let <code>r</code> be rows, <code>c</code> columns, and <code>n</code> non-zero entries. The example uses <code>r = {rows}</code>, <code>c = {columns}</code>, <code>n = {count}</code> and assumes 4 bytes per integer.</p>
@@ -78,7 +74,7 @@ export default function Notes() {
         </div>
         <div className="print-sheet">
           <Part n={15}><ol className="notes-revision">{revision.map(([q,a])=><li key={q}><strong>{q}</strong><p>{a}</p></li>)}</ol></Part>
-          <Part n={16}><p>GeeksforGeeks, <cite>Sparse Matrix and its Representations, Set 1</cite>, Method 1 using arrays. The classroom example and coordinate convention follow this section.</p><p><a className="notes-reference" href={reference}>{reference}</a></p><p><strong>Team.</strong> {team.join(' · ')}</p><p>{college} · {course}</p></Part>
+          <Part n={16}><p>GeeksforGeeks, <cite>Sparse Matrix and its Representations, Set 1</cite>, Method 1 using arrays. The classroom example and coordinate convention follow this section.</p><p><a className="notes-reference" href={reference}>{reference}</a></p><p><strong>Team:</strong> {team.join(' · ')}</p><p>{college} · {course}</p></Part>
         </div>
       </article>
     </div>

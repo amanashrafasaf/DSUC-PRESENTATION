@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, ChevronDown, Expand, Brackets, Menu, Minimize, Monitor, RotateCcw, Settings2, Share2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Expand, Brackets, Menu, Minimize, Monitor, RotateCcw, Settings2, Share2, X } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { chapters } from './chapters';
@@ -99,7 +99,12 @@ export default function Home(){
   return <MotionConfig reducedMotion={noMotion?'always':'never'}>
     <div className={`site ${presentation?'presentation':''} ${noMotion?'no-motion':''}`}>
       <header className="site-header">
-        <button className="brand" onClick={()=>navigate(0)} aria-label="Beyond Zero home"><span className="brand-icon"><Brackets size={19}/></span><span>beyond<span>zero.</span></span></button>
+        <div className="brand-group">
+          <button className="brand" onClick={()=>navigate(0)} aria-label="Beyond Zero home"><span className="brand-icon"><Brackets size={19}/></span><span>beyond<span>zero.</span></span></button>
+          <a className="creator-credit" href="https://aman-portfolio-gamma-two.vercel.app">
+            <span>Created by</span> <strong>Aman Ashraf Asaf</strong><ArrowUpRight size={12} aria-hidden="true"/>
+          </a>
+        </div>
 
         <div className="header-actions">
           <button className="nav-menu" aria-expanded={menu} aria-controls="chapter-menu" onClick={()=>{setMenu(!menu);setPresenter(false);setShare(false);}}><Menu size={17}/><span>Chapters</span><ChevronDown className="chevron" size={13}/></button>

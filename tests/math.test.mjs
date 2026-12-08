@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { example, tripletArray, triplets, reconstruct, storage, resize, edit, reshape, swap, zeros, coordinateRows } from '../app/math.ts';
-import { programs, runProgram, source } from '../app/programs.ts';
+import { sparseProgram, runProgram, source } from '../app/programs.ts';
 import { publicWebsite } from '../app/public-links.ts';
 
 test('array swaps, rectangular resize, negative edits and reshape',()=>{
@@ -45,30 +45,28 @@ test('sharing uses a configured public URL only',()=>{
   }
 });
 
-test('all seven programs compile and match the simulation byte for byte',async()=>{
+test('the sparse matrix program compiles and matches the simulation byte for byte',async()=>{
   const output=await mkdtemp(join(tmpdir(),'beyond-zero-c-'));
   const inputs=[
-    ['0','4'],['1 -9','4 -2 0 2 8'],['2 2 -9 0 4 1','1 4 0 0 0 0'],['1 3 7 -2 4'],
-    ['2 2 0 -9 0 4','1 3 0 0 0','1 2 2 3'],
-    ['2 2 -5 0 0 7','2 2 0 0 0 0','2 2 1 2 3 4',`8 8 ${Array(64).fill(3).join(' ')}`],
-    ['10 10 0','2 2 4']
+    sparseProgram.example,
+    '2 2 -5 0 0 7',
+    '2 2 0 0 0 0',
+    '2 2 1 2 3 4',
+    `8 8 ${Array(64).fill(3).join(' ')}`,
   ];
   try {
-    for(const [index,program] of programs.entries()){
-      const file=join(output,'demo.c'),exe=join(output,'demo');
-      await writeFile(file,source(program));
-      const compile=spawnSync('cc',['-std=c11','-Wall','-Wextra','-Werror',file,'-o',exe],{encoding:'utf8'});
-      assert.equal(compile.status,0,compile.stderr);
-      for(const input of [program.example,...inputs[index]]){
-        const run=spawnSync(exe,{input,encoding:'utf8'});
-        assert.equal(run.status,0);
-        assert.equal(run.stdout,runProgram(program,input));
-      }
-      assert.throws(()=>runProgram(program,''));
-      assert.throws(()=>runProgram(program,'1.5'));
+    const file=join(output,'demo.c'),exe=join(output,'demo');
+    await writeFile(file,source(sparseProgram));
+    const compile=spawnSync('cc',['-std=c11','-Wall','-Wextra','-Werror',file,'-o',exe],{encoding:'utf8'});
+    assert.equal(compile.status,0,compile.stderr);
+    for(const input of inputs){
+      const run=spawnSync(exe,{input,encoding:'utf8'});
+      assert.equal(run.status,0);
+      assert.equal(run.stdout,runProgram(sparseProgram,input));
     }
-    assert.throws(()=>runProgram(programs[1],'4 3 2'),/4 integers/);
-    assert.throws(()=>runProgram(programs[5],'9 8'),/Rows/);
-    assert.throws(()=>runProgram(programs[6],'2 2 5'),/Non-zero entries/);
+    assert.throws(()=>runProgram(sparseProgram,''));
+    assert.throws(()=>runProgram(sparseProgram,'1.5'));
+    assert.throws(()=>runProgram(sparseProgram,'2 2 3 2'),/4 integers/);
+    assert.throws(()=>runProgram(sparseProgram,'9 8'),/Rows/);
   } finally {await rm(output,{recursive:true,force:true});}
 });

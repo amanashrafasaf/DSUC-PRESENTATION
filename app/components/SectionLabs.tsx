@@ -7,7 +7,7 @@ import { ArrayChapter, ArrayIntro, Matrices, Sparsity, TwoDimensions } from './F
 import { Challenge, Conversion, MemoryLab, Reconstruction } from './Representation';
 import { Conclusion, Quiz } from './Finale';
 import { ProgramView } from './ProgramView';
-import { programs } from '../programs';
+import { sparseProgram } from '../programs';
 
 const lessons = [
   {
@@ -49,12 +49,11 @@ const lessons = [
 
 export function TeachingSection({index,title,reset,chapter}:{index:number;title:string;reset:()=>void;chapter:ChapterProps}) {
   const lesson=lessons[index];
-  const program=programs[index];
   const [view,setView]=useState(0);
   const [visited,setVisited]=useState([0]);
   const [programOpen,setProgramOpen]=useState(false);
   const [programVisited,setProgramVisited]=useState(false);
-  const [input,setInput]=useState(program.example);
+  const [input,setInput]=useState(sparseProgram.example);
   const programId=useId();
   const theory=<div className="lesson-theory">
     <h2>{lesson.definition}</h2>
@@ -79,11 +78,11 @@ export function TeachingSection({index,title,reset,chapter}:{index:number;title:
         {lesson.views.map(([label],i)=><button key={label} aria-pressed={i===view} onClick={()=>openView(i)}>{label}</button>)}
       </nav>}
       {lesson.views.map(([label,Demo],i)=>visited.includes(i)&&<div className="demo-view" key={label} hidden={view!==i}>
-        <Demo {...chapter} active={chapter.active&&!programOpen&&view===i} theory={i===0?theory:undefined} onSample={setInput}/>
+        <Demo {...chapter} active={chapter.active&&!programOpen&&view===i} theory={i===0?theory:undefined} onSample={Demo===Conversion?setInput:undefined}/>
       </div>)}
     </div>
     {programVisited&&<div id={programId} className="expanded-program" hidden={!programOpen}>
-      <ProgramView program={program} input={input} setInput={setInput}/>
+      <ProgramView program={sparseProgram} input={input} setInput={setInput}/>
     </div>}
   </div>;
 }

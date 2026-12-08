@@ -5,6 +5,21 @@
 h1,h2,.brand,.hero-title,.quiz-score,.visual-stats strong { font-family: var(--heading); }
 .site { min-height: 100dvh; display: flex; flex-direction: column; }
 .site-header { flex: none; height: 62px; }
+.brand-group { display: flex; align-items: center; gap: clamp(12px, 2vw, 24px); min-width: 0; }
+.creator-credit { display: inline-flex; align-items: center; gap: 4px; color: var(--soft); font-size: 13px; line-height: 1.2; white-space: nowrap; }
+.creator-credit strong { color: var(--ink); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.creator-credit:hover,.creator-credit:hover strong { color: var(--acid); }
+@media (max-width: 620px) {
+  .brand-group { display: grid; gap: 3px; justify-items: start; }
+  .creator-credit { font-size: 10px; gap: 3px; }
+  .creator-credit svg { width: 10px; height: 10px; }
+}
+@media (max-width: 400px) {
+  .header-actions .nav-menu > svg { display: none; }
+}
+@media (max-width: 350px) {
+  .creator-credit > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .header-actions button { font-size: 15px; }
 .page-shell { flex: 1; width: 100%; display: flex; flex-direction: column; }
 .page-shell main { flex: 1; min-width: 0; }
@@ -160,11 +175,6 @@ h1,h2,.brand,.hero-title,.quiz-score,.visual-stats strong { font-family: var(--h
 }
 
 .notes-program { scroll-margin-top: 14px; }
-.notes-program .program-index { columns: 2; }
-.notes-program .program-index li { break-inside: avoid; }
-.notes-program .program-index a { color: var(--acid); text-decoration: underline; text-underline-offset: 2px; }
-@media (max-width:520px) { .notes-program .program-index { columns: 1; } }
-@media print { .notes-program .program-index { columns: 2; } }
 
 .reshape-demo { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(340px,.75fr); gap: clamp(16px,3vw,42px); align-items: start; }
 .site .reshape-demo>.panel:first-child { padding: 12px; background: #ece6f4; }
@@ -185,16 +195,16 @@ h1,h2,.brand,.hero-title,.quiz-score,.visual-stats strong { font-family: var(--h
 }
 
 .site .editorial-header {
-  align-items: baseline;
+  align-items: center;
   gap: 18px;
   padding: clamp(17px, 3.5dvh, 38px) 0 clamp(14px, 2.7dvh, 28px);
 }
 .site .editorial-header h1 { font-size: clamp(38px,4.2vw,66px); font-weight: 550; }
 .site .chapter-6 .editorial-header h1,.site .chapter-7 .editorial-header h1 { font-size: clamp(34px,3.45vw,57px); }
-.lesson-actions { display: flex; align-items: center; gap: 14px; flex: none; }
+.lesson-actions { display: flex; align-items: center; gap: 14px; flex: none; margin-inline-start: auto; }
 .site .lesson-actions .reset-chapter { border: 0; padding-inline: 2px; }
-.program-toggle { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--acid); padding: 9px 12px; border-bottom: 1px solid #a995ce; font-weight: 650; }
-.program-toggle:hover { background: #ece4f9; }
+.program-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 37px; padding-inline: 14px; border: 1px solid transparent; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.program-toggle:hover { background: var(--acid); }
 .chapter-activities { display: flex; gap: 24px; flex-wrap: wrap; margin: -3px 0 15px; }
 .chapter-activities button { font-size: 16px; padding-block: 3px; color: var(--soft); border-bottom: 2px solid transparent; }
 .chapter-activities button[aria-pressed=true] { color: var(--acid); border-color: currentColor; font-weight: 650; }
@@ -225,7 +235,7 @@ h1,h2,.brand,.hero-title,.quiz-score,.visual-stats strong { font-family: var(--h
 .array-summary { display: grid; grid-template-columns: minmax(220px,.7fr) minmax(0,1.3fr); gap: clamp(26px,5vw,80px); align-items: center; margin-top: clamp(25px,7dvh,76px); }
 .site .array-summary .array-readout { padding: 13px 0 13px 23px; border-left: 2px solid #bbaad6; gap: 14px; font-size: clamp(19px,1.8vw,26px); }
 
-.site .reshape-demo { align-items: center; grid-template-columns: minmax(0,1.65fr) minmax(305px,.77fr); gap: clamp(26px,4.2vw,72px); }
+.site .reshape-demo { align-items: start; grid-template-columns: minmax(0,1.65fr) minmax(305px,.77fr); gap: clamp(26px,4.2vw,72px); }
 .site .reshape-demo .matrix-grid .cell { min-height: 52px; }
 .site .reshape-demo .matrix-grid.linear-grid .cell { min-height: 44px; }
 .site .reshape-controls .lesson-theory { margin-bottom: 17px; }

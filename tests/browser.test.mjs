@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, expect } from '@playwright/test';
-import { programs, runProgram, source } from '../app/programs.ts';
+import { sparseProgram, runProgram, source } from '../app/programs.ts';
 
 const url=process.env.TEST_URL||'http://localhost:3000';
 const launch={headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']};
@@ -37,6 +37,8 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await expect(title(page)).toHaveText('Sparse Matrix and its Representations Using Arrays');
+  await expect(page.getByRole('link',{name:'Created by Aman Ashraf Asaf'})).toHaveAttribute('href','https://aman-portfolio-gamma-two.vercel.app');
+  await expect(page.getByText(/^Team: Aman · Sreethu/)).toBeVisible();
   await expect(btn(page,'Skip intro')).toBeVisible();
   await btn(page,'Skip intro').click();
   await btn(page,'Replay intro').click();
@@ -74,9 +76,6 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
     await expect(second).toHaveValue('10');
     await page.getByLabel('Array size').fill('6');
     await expect(cell(page,'array index 5')).toHaveValue('0');
-    await btn(page,'C program').click();
-    await expect(cell(page,'Input')).toHaveValue('6\n-8 10 30 40 50 0');
-    await btn(page,'Back to lesson').click();
     await title(page).focus();
     await page.keyboard.press('ArrowRight');
     await expect(title(page)).toHaveText('Two-dimensional arrays');
@@ -241,10 +240,10 @@ test('public sharing, study notes, real download, offline and responsive layout'
   await page.getByRole('link',{name:'Study notes',exact:true}).click();
   await expect(page).toHaveURL(/\/notes\/$/);
   await expect(page.getByRole('heading',{level:1})).toHaveText('Sparse Matrix and its Representations Using Arrays');
-  await expect(page.locator('.notes-part')).toHaveCount(23);
+  await expect(page.locator('.notes-part')).toHaveCount(16);
   await page.getByRole('link',{name:'C implementation',exact:true}).click();
   await expect(page).toHaveURL(/#program$/);
-  await page.locator('#c-program-6').getByRole('button',{name:'Copy C program'}).click();
+  await page.locator('#c-program').getByRole('button',{name:'Copy C program'}).click();
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/int compact/);
   const pdf=await page.request.get('/Sparse_Matrix_and_its_Representations_Using_Arrays.pdf');
   assert.equal(pdf.status(),200);
@@ -259,7 +258,7 @@ test('public sharing, study notes, real download, offline and responsive layout'
   }
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('.notes-part')).toHaveCount(23);
+  await expect(page.locator('.notes-part')).toHaveCount(16);
   await page.getByRole('link',{name:'Presentation',exact:true}).click();
   await expect(title(page)).toContainText('Sparse Matrix');
   await btn(page,'Begin Experience').click();
@@ -277,6 +276,13 @@ test('a phone can move a number by touch and open study notes',{timeout:30000},a
   const page=await context.newPage();
   page.setDefaultTimeout(5000);
   await page.goto(url);
+  for(const width of [320,360,390]){
+    await page.setViewportSize({width,height:844});
+    await page.evaluate(()=>document.fonts.ready);
+    const credit=await page.getByRole('link',{name:'Created by Aman Ashraf Asaf'}).boundingBox();
+    const controls=await page.locator('.header-actions').boundingBox();
+    assert.ok(credit&&controls&&credit.x+credit.width<=controls.x,`Header credit and controls fit at ${width}px`);
+  }
   await btn(page,'Begin Experience').tap();
   const first=await btn(page,'10').boundingBox();
   const slot=await btn(page,'Index 0, empty').boundingBox();
@@ -307,53 +313,48 @@ const teaching = [
 ];
 const displaySizes = [[1920,1080],[1600,900],[1536,864],[1440,900],[1366,768],[1280,720]];
 
-test('all seven program interfaces run, validate, reset and copy the displayed C source',{timeout:90000},async t=>{
+test('the shared C program runs, validates and copies the displayed source',{timeout:90000},async t=>{
   const browser=await chromium.launch(launch);
   t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:1280,height:720},permissions:['clipboard-read','clipboard-write'],reducedMotion:'reduce'});
   const page=await context.newPage();
   await page.goto(url);
-  const custom=['4','3 7 -2 0','1 3 -8 0 5','2 2 1 0 -2 3','2 2 0 0 0 -6','2 2 -5 0 0 7','2 2 4'];
-  for(const [i,name] of teaching.entries()){
-    const program=programs[i];
-    await go(page,name);
-    await btn(page,'C program').click();
-    const input=page.getByRole('textbox',{name:'Input',exact:true});
-    const output=chapter(page).getByLabel('Simulated output');
-    await expect(input).toHaveValue(program.example);
-    await btn(page,'Generate Output').click();
-    const expected=runProgram(program,program.example).trimEnd().split('\n');
-    await expect(output).toHaveText(expected.slice(0,5).join('\n'));
-    if(expected.length>5){
-      await btn(page,'Next output page').click();
-      await expect(output).toHaveText(expected.slice(5).join('\n'));
-      await btn(page,'Previous output page').click();
-    }
-    await input.fill(custom[i]);
-    await input.press('ArrowLeft');
-    await btn(page,'Generate Output').click();
-    await expect(output).toHaveText(runProgram(program,custom[i]).trimEnd());
-    await input.fill('X');
-    await btn(page,'Generate Output').click();
-    await expect(chapter(page).getByRole('alert')).toContainText('whole numbers');
-    await btn(page,'Reset').click();
-    await expect(input).toHaveValue(program.example);
-    await expect(output).toHaveText('Ready to run.');
-    await input.fill(custom[i]);
-    await btn(page,'Load Example').click();
-    await expect(input).toHaveValue(program.example);
-    if(program.pages.length>1){
-      await btn(page,'Next code page').click();
-      await expect(chapter(page).locator('.code-step')).toContainText(program.pages[1][0]);
-    }
-    await btn(page,'Copy Code').click();
-    await expect(chapter(page).getByText('Code copied.',{exact:true})).toBeVisible();
-    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),source(program));
-    await btn(page,'Back to lesson').click();
-    await expect(chapter(page).locator('.lesson-theory:visible')).toHaveCount(1);
-    await btn(page,'C program').click();
-    await expect(input).toHaveValue(program.example);
-  }
+  const program=sparseProgram;
+  await go(page,teaching[2]);
+  await btn(page,'C program').click();
+  await expect(chapter(page).locator('.expanded-program')).toContainText(program.title);
+  await go(page,teaching[5]);
+  await cell(page,'source row 0 column 0').fill('-5');
+  await btn(page,'C program').click();
+  const input=page.getByRole('textbox',{name:'Input',exact:true});
+  const output=chapter(page).getByLabel('Simulated output');
+  await expect(input).toHaveValue(program.example.replace('0 0 3','-5 0 3'));
+  await btn(page,'Load Example').click();
+  await expect(input).toHaveValue(program.example);
+  await btn(page,'Generate Output').click();
+  const expected=runProgram(program,program.example).trimEnd().split('\n');
+  await expect(output).toHaveText(expected.slice(0,5).join('\n'));
+  await btn(page,'Next output page').click();
+  await expect(output).toHaveText(expected.slice(5).join('\n'));
+  await btn(page,'Previous output page').click();
+  const custom='2 2 -5 0 0 7';
+  await input.fill(custom);
+  await input.press('ArrowLeft');
+  await btn(page,'Generate Output').click();
+  await expect(output).toHaveText(runProgram(program,custom).trimEnd());
+  await input.fill('X');
+  await btn(page,'Generate Output').click();
+  await expect(chapter(page).getByRole('alert')).toContainText('whole numbers');
+  await btn(page,'Reset').click();
+  await expect(input).toHaveValue(program.example);
+  await expect(output).toHaveText('Ready to run.');
+  await btn(page,'Next code page').click();
+  await expect(chapter(page).locator('.code-step')).toContainText(program.pages[1][0]);
+  await btn(page,'Copy Code').click();
+  await expect(chapter(page).getByText('Code copied.',{exact:true})).toBeVisible();
+  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),source(program));
+  await btn(page,'Back to lesson').click();
+  await expect(chapter(page).locator('.lesson-theory:visible')).toHaveCount(1);
 });
 
 test('every teaching view fits all six classroom viewports',{timeout:150000},async t=>{
@@ -391,6 +392,13 @@ test('every teaching view fits all six classroom viewports',{timeout:150000},asy
     if(views.length)await btn(page,views[0]).click();
     await check(name);
     if(index===2){
+      const aligned=await page.locator('.reshape-demo:visible').evaluate(demo=>{
+        const [visual,controls]=demo.children;
+        const actions=demo.closest('.teaching-section').querySelector('.lesson-actions');
+        return Math.abs(visual.getBoundingClientRect().top-controls.getBoundingClientRect().top)<1
+          && Math.abs(actions.getBoundingClientRect().right-controls.getBoundingClientRect().right)<1;
+      });
+      assert.ok(aligned,'The reshape demonstration and its controls align with the chapter grid');
       await page.getByRole('spinbutton',{name:'Rows'}).fill('6');
       await page.getByRole('spinbutton',{name:'Columns'}).fill('8');
       await check('48 values in a sequence');
@@ -426,7 +434,7 @@ test('every teaching view fits all six classroom viewports',{timeout:150000},asy
     if(index===5)await cell(page,'Input').fill(`8 8\n${Array.from({length:8},()=>Array(8).fill(-999).join(' ')).join('\n')}`);
     await btn(page,'Generate Output').click();
     await check(`${name} / C program`);
-    for(let i=1;i<programs[index].pages.length;i++){
+    for(let i=1;i<sparseProgram.pages.length;i++){
       await btn(page,'Next code page').click();
       await check(`${name} / Program page ${i+1}`);
     }

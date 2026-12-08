@@ -52,6 +52,6 @@ export function Conclusion({active,noMotion,speed}:ChapterProps){
   return <div className="chapter-stack conclusion"><h2>Same information, fewer entries.</h2><div className="split">
     <Panel title="The original matrix" detail="12 × 20 · 240 integers"><div className={`final-grid mono ${player.step>0?'faded':''}`}>{finalM.flat().map((v,i)=><span key={i} className={v?'nz':'z'}>{v}</span>)}</div></Panel>
     <Panel title="The compact representation" detail="18 integers when complete"><motion.div initial={false} animate={{opacity:player.step?1:.38}} transition={{duration:noMotion?0:.2}}><Table rows={finalTable.slice(0,Math.max(1,player.step))}/></motion.div><Transport player={player} total={finalTable.length}/></Panel></div>
-    <div className="closing-copy"><p>Arrays give values an order. Sparse representations use that order to store positions and values. When zeros are common enough, the result takes less space and can reconstruct every original cell.</p><div><strong>{college}</strong><span>{team.join(' · ')}</span><StudyLinks/></div></div>
+    <div className="closing-copy"><p>Arrays give values an order. Sparse representations use that order to store positions and values. When zeros are common enough, the result takes less space and can reconstruct every original cell.</p><div><strong>{college}</strong><span>Team: {team.join(' · ')}</span><StudyLinks/></div></div>
   </div>;
 }
