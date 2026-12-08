@@ -1,10 +1,11 @@
 export type Matrix = number[][];
 export type Entry = [row: number, column: number, value: number];
-export const example: Matrix = [[0,0,5,0,0],[0,0,0,0,8],[2,0,0,-3,0],[0,0,0,0,0]];
+export const arrayValues = [10, 20, 30, 40, 50];
+export const gridValues = [[10, 20, 30], [40, 50, 60]];
+export const example: Matrix = [[0,0,3,0,4],[0,0,5,7,0],[0,0,0,0,0],[0,2,6,0,0]];
 export const zeros = (rows: number, cols: number): Matrix => Array.from({length:rows}, () => Array<number>(cols).fill(0));
 export const integer = (value: string, limit = 999) => Math.max(-limit, Math.min(limit, Math.trunc(Number(value) || 0)));
 export const resize = (m: Matrix, rows: number, cols: number): Matrix => zeros(rows,cols).map((row,r)=>row.map((_,c)=>m[r]?.[c] ?? 0));
-export const transpose = (m: Matrix): Matrix => m[0].map((_,c)=>m.map(row=>row[c]));
 export const edit = (m: Matrix, i: number, value: number): Matrix => m.map((row,r)=>row.map((old,c)=>r*m[0].length+c===i?value:old));
 export function swap<T>(items: T[], a: number, b: number): T[] {
   const result = [...items];
@@ -28,14 +29,15 @@ export function reconstruct(table: Entry[], count = Infinity): Matrix {
   entries.slice(0,count).forEach(([r,c,v])=>{m[r][c]=v;});
   return m;
 }
-export function csr(m: Matrix) {
-  const entries=triplets(m);
-  const pointers=[0];
-  m.forEach(row=>pointers.push(pointers[pointers.length-1]+row.filter(Boolean).length));
-  return { values:entries.map(e=>e[2]), columns:entries.map(e=>e[1]), pointers };
+export const fields = ['Row', 'Column', 'Value'] as const;
+export function coordinateRows(entries: Entry[]) {
+  return fields.map((_, column) => entries.map(entry => entry[column]));
 }
-export function storage(rows: number, cols: number, nnz: number, bytes: number) {
-  return [rows*cols,3*(nnz+1),3*nnz,2*nnz+rows+1].map(n=>n*bytes);
+export function storage(rows: number, cols: number, nnz: number, bytes = 4) {
+  return [rows * cols, 3 * nnz, 3 * (nnz + 1)].map(n => n * bytes);
+}
+export function consoleRows(entries: Entry[]) {
+  return entries.map(entry => entry.join(' ')).join('\n');
 }
 export function randomMatrix(rows: number, cols: number, zeroRate = .65): Matrix {
   return zeros(rows,cols).map(row=>row.map(()=>Math.random()<zeroRate?0:(Math.random()<.25?-1:1)*(1+Math.floor(Math.random()*9))));
@@ -45,50 +47,59 @@ export function cArray(m: Matrix) {
 }
 export function cProgram(m: Matrix) {
   return [
-    '#include <stdio.h>', '', 'int main(void) {',
-    `    enum { ROWS = ${m.length}, COLS = ${m[0].length} };`,
-    '    int a[ROWS][COLS] = {',
-    ...m.map(row=>`        { ${row.join(', ')} },`),
-    '    };',
-    '    int triplet[ROWS * COLS + 1][3];',
-    '    int k = 1; // Reserve row 0 for the header',
-    '    triplet[0][0] = ROWS;',
-    '    triplet[0][1] = COLS;',
-    '    for (int i = 0; i < ROWS; i++) {',
-    '        for (int j = 0; j < COLS; j++) {',
+    '#include <stdio.h>', '',
+    `#define ROWS ${m.length}`, `#define COLS ${m[0].length}`, '',
+    'int main(void) {',
+    '    int a[ROWS][COLS];',
+    '    int compact[ROWS * COLS][3];',
+    '    int i, j, k = 0;', '',
+    '    for (i = 0; i < ROWS; i++) {',
+    '        for (j = 0; j < COLS; j++) {',
+    '            if (scanf("%d", &a[i][j]) != 1) return 1;',
+    '        }',
+    '    }', '',
+    '    // Store one non-zero entry per row.',
+    '    for (i = 0; i < ROWS; i++) {',
+    '        for (j = 0; j < COLS; j++) {',
     '            if (a[i][j] != 0) {',
-    '                triplet[k][0] = i;',
-    '                triplet[k][1] = j;',
-    '                triplet[k][2] = a[i][j];',
+    '                compact[k][0] = i;',
+    '                compact[k][1] = j;',
+    '                compact[k][2] = a[i][j];',
     '                k++;',
     '            }',
     '        }',
-    '    }',
-    '    triplet[0][2] = k - 1;',
-    '    for (int r = 0; r < k; r++) {',
-    '        printf("%d %d %d\\n", triplet[r][0], triplet[r][1], triplet[r][2]);',
+    '    }', '',
+    '    for (i = 0; i < k; i++) {',
+    '        printf("%d %d %d\\n", compact[i][0],',
+    '               compact[i][1], compact[i][2]);',
     '    }',
     '    return 0;',
     '}'
   ];
 }
 export function cTrace(m: Matrix) {
-  const actions = [{ line: 'int k =', processed: 0, entry: undefined as Entry | undefined, k: 1, printed: 0 }];
-  let processed=0;
-  let k=1;
+  const lines = cProgram(m);
+  const conversionLoop = lines.findIndex(line => line.includes('Store one'));
+  const actions = [{ line: lines.findIndex(line => line.includes('int i, j')), processed: 0, entry: undefined as Entry | undefined, k: 0, printed: 0 }];
+  let processed = 0;
+  let k = 0;
+  const outerLoop = lines.findIndex((line, index) => index > conversionLoop && line.includes('for (i'));
+  const print = lines.findIndex(line => line.includes('printf'));
   for (const entry of scan(m)) {
-    const [r,c,value]=entry;
-    if(c===0) actions.push({line:'for (int i',processed,entry:[r,-1,0],k,printed:0});
-    actions.push({line:'for (int j',processed,entry,k,printed:0});
-    actions.push({line:'if (a[i]',processed,entry,k,printed:0});
-    processed++;
-    if(value!==0) {
-      actions.push({line:'triplet[k][2]',processed,entry,k,printed:0});
+    const [r, c, value] = entry;
+    if (c === 0) actions.push({line:outerLoop,processed,entry:[r,-1,0],k,printed:0});
+    actions.push({line:outerLoop + 1,processed,entry,k,printed:0});
+    actions.push({line:outerLoop + 2,processed,entry,k,printed:0});
+    if (value !== 0) {
+      actions.push({line:outerLoop + 3,processed,entry,k,printed:0});
+      actions.push({line:outerLoop + 4,processed,entry,k,printed:0});
+      actions.push({line:outerLoop + 5,processed:processed + 1,entry,k,printed:0});
       k++;
-      actions.push({line:'k++;',processed,entry,k,printed:0});
+      actions.push({line:outerLoop + 6,processed:processed + 1,entry,k,printed:0});
     }
+    processed++;
   }
-  actions.push({line:'triplet[0][2]',processed,entry:undefined,k,printed:0});
-  for(let printed=1;printed<=k;printed++) actions.push({line:'printf(',processed,entry:undefined,k,printed});
+  for (let printed = 1; printed <= k; printed++) actions.push({line:print,processed,entry:undefined,k,printed});
+  actions.push({line:lines.findLastIndex(line => line.includes('return 0')),processed,entry:undefined,k,printed:k});
   return actions;
 }

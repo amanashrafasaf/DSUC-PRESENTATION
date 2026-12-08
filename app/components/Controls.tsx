@@ -1,6 +1,6 @@
 'use client';
 
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { ArrowLeft, ArrowRight, FastForward, Pause, Play, RotateCcw } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -23,7 +23,7 @@ export function IntegerInput({label,value,change}:{label:string,value:number|nul
     onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/>;
 }
 export function DragBoard({children,drop}:{children:ReactNode,drop:(from:string,to:string)=>void}) {
-  const sensors=useSensors(useSensor(PointerSensor,{activationConstraint:{distance:5}}),useSensor(KeyboardSensor,{keyboardCodes:{start:['Space'],cancel:['Escape'],end:['Space','Enter','Tab']}}));
+  const sensors=useSensors(useSensor(MouseSensor,{activationConstraint:{distance:5}}),useSensor(TouchSensor,{activationConstraint:{distance:5}}),useSensor(KeyboardSensor,{keyboardCodes:{start:['Space'],cancel:['Escape'],end:['Space','Enter','Tab']}}));
   const [drag,setDrag]=useState<ReactNode>(null);
   return <DndContext sensors={sensors} onDragStart={({active})=>setDrag(active.data.current?.preview)} onDragCancel={()=>setDrag(null)} onDragEnd={({active,over})=>{setDrag(null);if(over)drop(String(active.id),String(over.id));}}>
     {children}<DragOverlay dropAnimation={null}>{drag!=null&&<div className="drag-preview">{drag}</div>}</DragOverlay>

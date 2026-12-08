@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
-    "build": "next build && node scripts/offline.mjs",
+    "build": "node scripts/share-qr.mjs && next build && node scripts/offline.mjs",
     "start": "node scripts/serve.mjs",
     "lint": "eslint app scripts tests",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --test tests/math.test.mjs",
-    "test:browser": "node --test tests/browser.test.mjs"
+    "test:browser": "node --test tests/browser.test.mjs",
+    "predev": "node scripts/share-qr.mjs",
+    "notes:pdf": "node scripts/notes-pdf.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -20,6 +22,7 @@
     "lucide-react": "^0.468",
     "motion": "^12",
     "next": "^16",
+    "qrcode": "^1.5.4",
     "react": "^19",
     "react-dom": "^19",
     "tailwindcss": "^4"

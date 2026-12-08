@@ -3,7 +3,8 @@
 import { ArrowDownRight, ArrowRight, AudioLines, Crosshair, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { team } from '../chapters';
+import { college, course, team } from '../chapters';
+import { StudyLinks } from './StudyLinks';
 import ClickSpark from './ClickSpark';
 import Magnet from './Magnet';
 
@@ -52,17 +53,16 @@ export function Intro({begin, noMotion,active}:{begin:()=>void,noMotion:boolean,
   return <div className="intro">
     <div className="hero">
       <div className="hero-copy">
-        <div className="hero-kicker mono"><i/> DATA STRUCTURES USING C</div>
-        <h1 className="hero-title" tabIndex={-1}>Beyond<br/><span>zero</span><span className="hero-period">.</span></h1>
-        <p className="hero-subtitle">An interactive exploration of sparse matrices.</p>
-        <p className="hero-topic">Sparse Matrix and its Representations Using Arrays</p>
+        <div className="hero-kicker mono"><i/> {course}</div>
+        <h1 className="hero-title" tabIndex={-1}>Sparse Matrix<span> and its Representations Using Arrays</span></h1>
+        <p className="hero-topic">How do we keep the information when most values are zero?</p>
         <div className="hero-actions">
           <ClickSpark sparkColor="#5440de" sparkRadius={21} disabled={noMotion} style={{width:"auto",height:"auto"}}>
             <button className="primary begin" onClick={()=>{settle();begin();}}>Begin Experience <ArrowRight size={18}/></button>
           </ClickSpark>
           <Magnet padding={12} magnetStrength={12} maxOffset={3} disabled={noMotion||!active}><button className="text-button replay" onClick={playing?settle:replay} disabled={noMotion}><RotateCcw size={15}/>{playing?'Skip intro':'Replay intro'}</button></Magnet>
         </div>
-        <div className="hero-key mono"><kbd>→</kbd> OR PRESS RIGHT ARROW TO BEGIN</div>
+        <StudyLinks/>
       </div>
       <div className="hero-visual" ref={panel} onPointerLeave={event=>{
         event.currentTarget.style.removeProperty('--turn');
@@ -98,9 +98,9 @@ export function Intro({begin, noMotion,active}:{begin:()=>void,noMotion:boolean,
       </div>
     </div>
     <div className="credit-strip">
-      <div className="credit-school"><ArrowDownRight size={18}/><span>Rajagiri College of Social Sciences</span></div>
-      <div className="credit-team"><span className="mono">PRESENTED BY</span><span>{team.map((name,i)=>i===0?`${name} (Team Leader)`:name).join(' · ')}</span></div>
+      <div className="credit-school"><ArrowDownRight size={18}/><span>{college}</span></div>
+      <div className="credit-team"><span className="mono">PRESENTED BY</span><span>{team.join(' · ')}</span></div>
     </div>
-    <button className="next-chapter" onClick={begin}><div><span className="mono"><AudioLines size={15}/> UP NEXT / CHAPTER 01</span><strong>What is an array?</strong></div><ArrowRight size={24}/></button>
+    <button className="next-chapter" onClick={begin}><div><span className="mono"><AudioLines size={15}/> UP NEXT / CHAPTER 01</span><strong>Introduction to arrays</strong></div><ArrowRight size={24}/></button>
   </div>;
 }
