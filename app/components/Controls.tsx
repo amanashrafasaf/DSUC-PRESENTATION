@@ -1,6 +1,6 @@
 'use client';
 
-import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { ArrowLeft, ArrowRight, FastForward, Pause, Play, RotateCcw } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
@@ -26,7 +26,7 @@ export function IntegerInput({label,value,change}:{label:string,value:number|nul
 export function DragBoard({children,drop}:{children:ReactNode,drop:(from:string,to:string)=>void}) {
   const sensors=useSensors(useSensor(MouseSensor,{activationConstraint:{distance:5}}),useSensor(TouchSensor,{activationConstraint:{distance:5}}),useSensor(KeyboardSensor,{keyboardCodes:{start:['Space'],cancel:['Escape'],end:['Space','Enter','Tab']}}));
   const [drag,setDrag]=useState<ReactNode>(null);
-  return <DndContext sensors={sensors} onDragStart={({active})=>setDrag(active.data.current?.preview)} onDragCancel={()=>setDrag(null)} onDragEnd={({active,over})=>{setDrag(null);if(over)drop(String(active.id),String(over.id));}}>
+  return <DndContext sensors={sensors} collisionDetection={args=>args.pointerCoordinates?pointerWithin(args):rectIntersection(args)} onDragStart={({active})=>setDrag(active.data.current?.preview)} onDragCancel={()=>setDrag(null)} onDragEnd={({active,over})=>{setDrag(null);if(over)drop(String(active.id),String(over.id));}}>
     {children}<DragOverlay dropAnimation={null}>{drag!=null&&<div className="drag-preview">{drag}</div>}</DragOverlay>
   </DndContext>;
 }
@@ -45,24 +45,24 @@ function Cell({id,value,selected,highlight,editable,onSelect,onChange,interactiv
     {editable?<><div onFocus={onSelect} className="cell-input"><IntegerInput label={label} value={value} change={onChange}/></div><button className="grip" aria-label={`Drag ${label}`} {...attributes} {...listeners}>⠿</button></>:interactive?<button type="button" aria-label={label} onClick={onSelect}>{value??'·'}</button>:<span aria-label={label}>{value??'·'}</span>}
   </motion.div>;
 }
-export function MatrixGrid({m,select=-1,row=-1,col=-1,change,onSelect,linear=false,axes=true,animate=false,id='cell',shade=false}:{m:(number|null)[][],select?:number,row?:number,col?:number,change?:(i:number,v:number)=>void,onSelect?:(i:number)=>void,linear?:boolean,axes?:boolean,animate?:boolean,id?:string,shade?:boolean}) {
+export function MatrixGrid({m,select=-1,row=-1,col=-1,change,onSelect,linear=false,axes=true,animate=false,id='cell',shade=false,rowOffset=0}:{m:(number|null)[][],select?:number,row?:number,col?:number,change?:(i:number,v:number)=>void,onSelect?:(i:number)=>void,linear?:boolean,axes?:boolean,animate?:boolean,id?:string,shade?:boolean,rowOffset?:number}) {
   const sourceCols=m[0].length;
   const values=m.flat();
   const cols=linear?Math.min(values.length,12):sourceCols;
   const axesColumn=axes&&!linear;
   const activeCol=select<0?-1:select%sourceCols;
   const activeRow=select<0?-1:Math.floor(select/sourceCols);
-  return <div className={`matrix-scroll ${shade?'shade':''}`}><div className={`matrix-grid ${linear?'linear-grid':''}`} style={{gridTemplateColumns:`${axesColumn?'32px ':''}repeat(${cols}, minmax(${linear?43:38}px,1fr))`}}>
-    {axesColumn&&<><div className="axis">↘</div>{Array.from({length:cols},(_,c)=><div className={`axis ${col===c||activeCol===c?'active-axis':''}`} key={`ax-${c}`}>{c}</div>)}</>}
+  return <div className={`matrix-scroll ${shade?'shade':''}`}><div className={`matrix-grid ${linear?'linear-grid':''}`} data-rows={linear?Math.ceil(values.length/cols):m.length} style={{gridTemplateColumns:`${axesColumn?'32px ':''}repeat(${cols}, minmax(${linear?43:38}px,1fr))`}}>
+    {axesColumn&&<><div className="axis" aria-hidden="true"/>{Array.from({length:cols},(_,c)=><div className={`axis ${col===c||activeCol===c?'active-axis':''}`} key={`ax-${c}`}>{c}</div>)}</>}
     {m.flatMap((entry,r)=>[
-      axesColumn?<div className={`axis ${row===r||activeRow===r?'active-axis':''}`} key={`row-${r}`}>{r}</div>:null,
+      axesColumn?<div className={`axis ${row===r+rowOffset||activeRow===r+rowOffset?'active-axis':''}`} key={`row-${r+rowOffset}`}>{r+rowOffset}</div>:null,
       ...entry.flatMap((value,c)=>{
-        const i=r*sourceCols+c;
+        const i=(r+rowOffset)*sourceCols+c;
         const gridColumn=i%cols+1;
         const gridRow=Math.floor(i/cols)*(axes?2:1)+1;
         return [
           linear&&axes?<div key={`index-${i}`} className={`axis ${i===select?'active-axis':''}`} style={{gridColumn,gridRow}}>{i}</div>:null,
-          <Cell key={i} id={`${id}-${i}`} value={value} label={linear?`${id} index ${i}`:`${id} row ${r} column ${c}`} selected={i===select} highlight={r===row||c===col} editable={!!change} interactive={!!onSelect} onSelect={()=>onSelect?.(i)} onChange={v=>change?.(i,v)} animate={animate} position={linear?{gridColumn,gridRow:gridRow+Number(axes)}:undefined}/>,
+          <Cell key={i} id={`${id}-${i}`} value={value} label={linear?`${id} index ${i}`:`${id} row ${r+rowOffset} column ${c}`} selected={i===select} highlight={r+rowOffset===row||c===col} editable={!!change} interactive={!!onSelect} onSelect={()=>onSelect?.(i)} onChange={v=>change?.(i,v)} animate={animate} position={linear?{gridColumn,gridRow:gridRow+Number(axes)}:undefined}/>,
         ];
       })
     ])}

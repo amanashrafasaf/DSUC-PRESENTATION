@@ -118,8 +118,7 @@ export default function Home(){
             return <section className={`chapter chapter-${i}`} aria-label={info.title} key={`${i}-${reset[i]??0}`} hidden={i!==current}>
               <motion.div key="body" animate={{opacity:i===current?1:0,y:i===current?0:8}} initial={false} transition={{duration:noMotion?0:.24}}>
               {i===0?<Intro begin={()=>navigate(1)} noMotion={noMotion} active={i===current}/>:<>
-                <div className="lesson-header"><div><h1 tabIndex={-1}>{info.title}</h1></div><button className="text-button reset-chapter" title="Reset current demonstration" onClick={()=>setReset(prev=>({...prev,[i]:(prev[i]??0)+1}))}><RotateCcw size={16}/> Reset demo</button></div>
-                <TeachingSection index={i-1} chapter={{active:i===current,noMotion,speed}}/>
+                <TeachingSection index={i-1} title={info.title} reset={()=>setReset(prev=>({...prev,[i]:(prev[i]??0)+1}))} chapter={{active:i===current,noMotion,speed}}/>
               </>}
               </motion.div>
             </section>;

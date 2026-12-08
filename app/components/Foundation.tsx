@@ -1,14 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { motion } from 'motion/react';
 import { Shuffle, ArrowRight } from 'lucide-react';
 import { edit, randomMatrix, reshape, resize, swap, zeros, example, arrayValues as tokens, gridValues, type Matrix } from '../math';
 import { DragBoard, DropZone, MatrixGrid, NumberField, Panel, Range, Token, Transport, usePlayer } from './Controls';
 
+import { Pager } from './ProgramView';
+import Squares from './Squares';
 import { arrayInput, matrixExample, matrixInput } from '../programs';
 
-export type ChapterProps={active:boolean; noMotion:boolean; speed:number; onSample?:(input:string)=>void};
+export type ChapterProps={active:boolean; noMotion:boolean; speed:number; theory?:ReactNode; onSample?:(input:string)=>void};
 
-export function ArrayIntro({onSample}:ChapterProps) {
+export function ArrayIntro({active,noMotion,onSample,theory}:ChapterProps) {
   const [slots,setSlots]=useState<(number|null)[]>(Array(5).fill(null));
   const [selected,setSelected]=useState<number|null>(null);
   function place(value:number,index:number){
@@ -16,17 +19,20 @@ export function ArrayIntro({onSample}:ChapterProps) {
     setSelected(null);
     onSample?.(String(index));
   }
-  return <div className="array-intro">
+  return <div className="array-intro editorial-array-intro">
+    {theory}
+    <div className="array-construction">
     <DragBoard drop={(from,to)=>place(Number(from.slice(6)),Number(to.slice(5)))}>
-      <div className="token-landscape">{tokens.map(value=><Token key={value} id={`loose-${value}`} choose={()=>setSelected(value)}>{value}</Token>)}</div>
+      <div className="token-landscape">{active&&!noMotion&&<div className="array-grid-effect"><Squares speed={.15} squareSize={42} borderColor="#c3b3da" direction="diagonal"/></div>}{tokens.map(value=><Token key={value} id={`loose-${value}`} choose={()=>setSelected(value)}>{value}</Token>)}</div>
       <p className="instruction" aria-live="polite">{selected===null?'Drag a number into a position, or choose a number and then a position.':`Choose a position for ${selected}.`}</p>
-      <div className="intro-slots">{slots.map((value,i)=><div key={i}><span className="mono">a[{i}]</span><DropZone id={`slot-${i}`} label={`Index ${i}${value===null?', empty':`, value ${value}`}`} choose={()=>{if(selected!==null)place(selected,i);}}>{value??'·'}</DropZone></div>)}</div>
+      <div className="intro-slots">{slots.map((value,i)=><div key={i}><span className="mono">a[{i}]</span><DropZone id={`slot-${i}`} label={`Index ${i}${value===null?', empty':`, value ${value}`}`} choose={()=>{if(selected!==null)place(selected,i);}}>{value===null?'·':<motion.span key={value} initial={noMotion?false:{y:-12,opacity:.3}} animate={{y:0,opacity:1}} transition={{type:'spring',bounce:.23,duration:.38}}>{value}</motion.span>}</DropZone></div>)}</div>
     </DragBoard>
-    <div className="array-intro-caption"><span>One name, five positions, one type: <strong>int</strong>.</span><button className="text-button" onClick={()=>{setSlots([...tokens]);setSelected(null);}}>Show example <ArrowRight size={16}/></button></div>
+    <div className="array-intro-caption"><button className="text-button" onClick={()=>{setSlots([...tokens]);setSelected(null);}}>Show example <ArrowRight size={16}/></button></div>
+    </div>
   </div>;
 }
 
-export function ArrayChapter({onSample}:ChapterProps) {
+export function ArrayChapter({noMotion,onSample,theory}:ChapterProps) {
   const [values,setValues]=useState(tokens);
   const [selected,setSelected]=useState(0);
   function update(next:number[],index:number) {
@@ -37,34 +43,43 @@ export function ArrayChapter({onSample}:ChapterProps) {
   function size(n:number) {
     update(Array.from({length:n},(_,i)=>values[i]??0),Math.min(selected,n-1));
   }
-  return <Panel title="Array values" className="array-demo">
+  return <div className="editorial-array">
+    <div className="array-demo">
     <DragBoard drop={(from,to)=>{
       const target=Number(to.split('-').at(-1));
       update(swap(values,Number(from.split('-').at(-1)),target),target);
     }}>
-      <MatrixGrid m={[values]} id="array" linear select={selected} change={(i,v)=>update(values.map((old,j)=>j===i?v:old),i)} onSelect={setSelected}/>
+      <MatrixGrid m={[values]} id="array" linear animate={!noMotion} select={selected} change={(i,v)=>update(values.map((old,j)=>j===i?v:old),i)} onSelect={setSelected}/>
     </DragBoard>
     <div className="tools"><NumberField label="Array size" value={values.length} min={1} max={10} onChange={size}/>
       <button onClick={()=>update(randomMatrix(1,values.length,0)[0],selected)}>Randomize</button>
     </div>
-    <div className="array-readout"><code>int a[{values.length}] = {'{'}{values.join(', ')}{'}'};</code><code>a[{selected}] = {values[selected]}</code></div>
-  </Panel>;
+    </div>
+    <div className="array-summary">{theory}<div className="array-readout"><code>int a[{values.length}] = {'{'}{values.join(', ')}{'}'};</code><code>a[{selected}] = {values[selected]}</code></div></div>
+  </div>;
 }
 
-type EditorProps={m:Matrix;change:(m:Matrix)=>void;id:string;noMotion?:boolean;position?:number;select?:(i:number)=>void;extra?:React.ReactNode;allowHighlight?:boolean;max?:number};
-export function MatrixEditor({m,change,id,noMotion=true,position,select,extra,allowHighlight=true,max=8}:EditorProps) {
+type EditorProps={m:Matrix;change:(m:Matrix)=>void;id:string;noMotion?:boolean;position?:number;select?:(i:number)=>void;extra?:React.ReactNode;allowHighlight?:boolean;max?:number;pageSize?:number};
+export function MatrixEditor({m,change,id,noMotion=true,position,select,extra,allowHighlight=true,max=8,pageSize=8}:EditorProps) {
   const [local,setLocal]=useState(-1);
   const [row,setRow]=useState(-1);
   const [col,setCol]=useState(-1);
   const selected=position??local;
+  const [browse,setBrowse]=useState<{selected:number;page:number}>();
+  const pageCount=Math.ceil(m.length/pageSize);
+  const follow=Math.floor(Math.max(0,selected)/m[0].length/pageSize);
+  const page=Math.min(pageCount-1,browse?.selected===selected?browse.page:follow);
+  const rowOffset=page*pageSize;
+  const visibleRows=m.slice(rowOffset,rowOffset+pageSize);
   function choose(i:number){setLocal(i);select?.(i);}
   function setDimensions(rows:number,cols:number){
-    change(resize(m,rows,cols));choose(-1);setRow(-1);setCol(-1);
+    change(resize(m,rows,cols));choose(-1);setRow(-1);setCol(-1);setBrowse(undefined);
   }
   return <>
     <DragBoard drop={(from,to)=>{const a=Number(from.split('-').at(-1)),b=Number(to.split('-').at(-1));change(reshape(swap(m.flat(),a,b),m[0].length));choose(b);}}>
-      <MatrixGrid m={m} id={id} select={selected} row={row} col={col} change={(i,v)=>change(edit(m,i,v))} onSelect={choose} animate={!noMotion}/>
+      <MatrixGrid m={visibleRows} rowOffset={rowOffset} id={id} select={selected} row={row} col={col} change={(i,v)=>change(edit(m,i,v))} onSelect={choose} animate={!noMotion}/>
     </DragBoard>
+    <Pager name="Matrix rows" page={page} count={pageCount} onPage={next=>setBrowse({selected,page:next})}/>
     <div className="tools">
       <NumberField label="Rows" max={max} value={m.length} onChange={n=>setDimensions(n,m[0].length)}/>
       <NumberField label="Columns" max={max} value={m[0].length} onChange={n=>setDimensions(m.length,n)}/>
@@ -75,7 +90,7 @@ export function MatrixEditor({m,change,id,noMotion=true,position,select,extra,al
     </div>
   </>;
 }
-export function TwoDimensions({active,noMotion,speed,onSample}:ChapterProps) {
+export function TwoDimensions({active,noMotion,speed,onSample,theory}:ChapterProps) {
   const [m,setM]=useState(gridValues);
   const [linear,setLinear]=useState(true);
   const [selected,setSelected]=useState(0);
@@ -91,13 +106,14 @@ export function TwoDimensions({active,noMotion,speed,onSample}:ChapterProps) {
         <MatrixGrid m={m} linear={linear} id="2D array" change={(i,v)=>update(edit(m,i,v))} onSelect={i=>{setSelected(i);player.go(0);}} select={i} row={highlight==='row'?row:-1} col={highlight==='col'?col:-1} animate={!noMotion}/>
       </DragBoard>
     </Panel>
-    <Panel title="Layout and traversal" className="reshape-controls">
+    <aside className="reshape-controls">
+      {theory}
       <div className="tools"><button aria-pressed={linear} onClick={()=>setLinear(true)}>Linear sequence</button><button aria-pressed={!linear} onClick={()=>setLinear(false)}>Two-dimensional grid</button></div>
       <div className="tools"><NumberField label="Rows" max={6} value={m.length} onChange={n=>resizeTo(n,m[0].length)}/><NumberField label="Columns" max={8} value={m[0].length} onChange={n=>resizeTo(m.length,n)}/></div>
       <div className="tools"><button onClick={()=>{setLinear(false);setHighlight(highlight==='row'?'':'row');}}>Highlight row</button><button onClick={()=>{setLinear(false);setHighlight(highlight==='col'?'':'col');}}>Highlight column</button></div>
       <p><code>a[{row}][{col}] = {m[row]?.[col]??0}</code></p>
       <Transport player={player} total={m.length*m[0].length}/>
-    </Panel>
+    </aside>
   </div>;
 }
 
@@ -106,39 +122,46 @@ const examples: Record<string,Matrix> = {
   Rectangular: matrixExample,
   Zero: [[0,0,0],[0,0,0]]
 };
-export function Matrices({noMotion,onSample}:ChapterProps) {
+export function Matrices({noMotion,onSample,theory}:ChapterProps) {
   const [m,setM]=useState(examples.Rectangular);
   const [kind,setKind]=useState('Rectangular');
-  const nextNonzero=m.flat().findIndex(value=>value!==0);
   function update(next:Matrix){setM(next);onSample?.(matrixInput(next));}
-  return <div className="split matrix-lesson"><Panel title="Matrix playground" detail={`Order: ${m.length} × ${m[0].length}`}>
-    <MatrixEditor m={m} change={next=>{update(next);setKind('');}} id="matrix" noMotion={noMotion} extra={<><button data-step disabled={nextNonzero<0} onClick={()=>{update(edit(m,nextNonzero,0));setKind('');}}>Replace a value with zero</button><button onClick={()=>{update(zeros(m.length,m[0].length));setKind('Zero');}}>Clear matrix</button></>}/>
-    </Panel><Panel title="Matrix families"><div className="preset-grid">{Object.keys(examples).map(name=><button key={name} aria-pressed={kind===name} onClick={()=>{setKind(name);update(examples[name]);}}>{name}<ArrowRight size={13}/></button>)}</div><p><strong>{m.length} rows × {m[0].length} columns.</strong> The order always lists the number of rows first. A C array with this order is declared as <code>int a[{m.length}][{m[0].length}];</code></p></Panel></div>;
+  return <div className="matrix-lesson editorial-matrix">
+    <aside className="matrix-narrative">
+      {theory}
+      <p className="matrix-order"><strong>{m.length} × {m[0].length}</strong><span>Order</span></p>
+      <div className="matrix-presets tools">{Object.keys(examples).map(name=><button key={name} aria-pressed={kind===name} onClick={()=>{setKind(name);update(examples[name]);}}>{name}</button>)}</div>
+    </aside>
+    <div className="matrix-stage">
+      <MatrixEditor m={m} change={next=>{update(next);setKind('');}} id="matrix" noMotion={noMotion} pageSize={6} allowHighlight={false} extra={<button onClick={()=>{update(zeros(m.length,m[0].length));setKind('Zero');}}>Clear matrix</button>}/>
+    </div>
+  </div>;
 }
 
 const total = example.flat().length;
 const order = Array.from({length:total},(_,i)=>(i*7+11)%total);
 const dense = example.map((row,r)=>row.map((value,c)=>value||((r+c)%9+1)));
 
-export function Sparsity({onSample}:ChapterProps) {
+export function Sparsity({onSample,theory,noMotion}:ChapterProps) {
   const [m,setM]=useState(example);
   const [editing,setEditing]=useState(false);
   const z=m.flat().filter(n=>n===0).length;
   const sparse=100*z/total;
   function update(next:Matrix){setM(next);onSample?.(matrixInput(next));}
   const change=(i:number,v:number)=>update(edit(m,i,v));
-  return <div className="chapter-stack sparsity-lesson">
+  return <div className="sparsity-lesson editorial-sparsity">
+    {theory}
     <div className="split sparsity-pair">
-      <Panel title="Dense example" detail="4 × 5"><MatrixGrid m={dense}/><p>All 20 positions contain a number other than zero.</p></Panel>
-      <Panel title={z>total/2?'Sparse example':'Your matrix'} detail="4 × 5">
-        {editing?<DragBoard drop={(from,to)=>update(reshape(swap(m.flat(),Number(from.split('-').at(-1)),Number(to.split('-').at(-1))),5))}><MatrixGrid m={m} id="sparsity" shade change={change}/></DragBoard>:<MatrixGrid m={m} id="sparsity" shade onSelect={i=>change(i,m.flat()[i]===0?dense.flat()[i]:0)}/>}
+      <Panel title="Dense example"><MatrixGrid m={dense}/></Panel>
+      <Panel title={z>total/2?'Sparse example':'Your matrix'} >
+        {editing?<DragBoard drop={(from,to)=>update(reshape(swap(m.flat(),Number(from.split('-').at(-1)),Number(to.split('-').at(-1))),5))}><MatrixGrid m={m} id="sparsity" shade animate={!noMotion} change={change}/></DragBoard>:<MatrixGrid m={m} id="sparsity" shade animate={!noMotion} onSelect={i=>change(i,m.flat()[i]===0?dense.flat()[i]:0)}/>}
         <div className="tools"><button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?'Toggle zeros':'Edit values'}</button><button onClick={()=>update(randomMatrix(4,5))}>New example</button><button onClick={()=>{update(example);setEditing(false);}}>Reset matrix</button></div>
       </Panel>
     </div>
     <div className="sparsity-readout">
       <Range label="Zero entries" value={z} max={total} change={n=>update(reshape(dense.flat().map((v,i)=>order[i]<n?0:m.flat()[i]||v),5))}/>
       <div className="metrics"><div><span>Total</span><strong>{total}</strong></div><div><span>Zero</span><strong>{z}</strong></div><div><span>Non-zero</span><strong>{total-z}</strong></div><div><span>Percent zero</span><strong>{sparse}%</strong></div></div>
-      <p>Both ordinary arrays still store all {total} integers. A different layout is needed to save space.</p>
+
     </div>
   </div>;
 }

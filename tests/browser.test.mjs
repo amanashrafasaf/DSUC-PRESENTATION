@@ -43,10 +43,10 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
   await expect(btn(page,'Skip intro')).toBeVisible();
   await btn(page,'Skip intro').click();
   await btn(page,'Begin Experience').click();
-  await btn(page,'Demonstrate').click();
 
   await t.test('introductory drag, keyboard placement, reset, and chapter movement',async()=>{
     await expect(title(page)).toHaveText('Introduction to arrays');
+    await expect(chapter(page).getByRole('heading',{name:/An array keeps values/})).toBeVisible();
     await drag(page,btn(page,'10'),btn(page,'Index 0, empty'));
     await expect(btn(page,'Index 0, value 10')).toBeVisible();
     await btn(page,'20').press('Enter');
@@ -59,13 +59,11 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
     await btn(page,'Previous chapter').click();
     await expect(btn(page,'Index 4, value 50')).toBeVisible();
     await btn(page,'Reset demo').click();
-    await btn(page,'Demonstrate').click();
     await expect(btn(page,'Index 4, empty')).toBeVisible();
   });
 
   await t.test('1D edit, drag swap, resize, code synchronization and cursor keys',async()=>{
     await go(page,'Single-dimensional arrays');
-    await btn(page,'Demonstrate').click();
     const first=cell(page,'array index 0'),second=cell(page,'array index 1');
     await second.fill('-8');
     await second.press('ArrowLeft');
@@ -76,9 +74,9 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
     await expect(second).toHaveValue('10');
     await page.getByLabel('Array size').fill('6');
     await expect(cell(page,'array index 5')).toHaveValue('0');
-    await btn(page,'Program').click();
+    await btn(page,'C program').click();
     await expect(cell(page,'Input')).toHaveValue('6\n-8 10 30 40 50 0');
-    await btn(page,'Demonstrate').click();
+    await btn(page,'Back to lesson').click();
     await title(page).focus();
     await page.keyboard.press('ArrowRight');
     await expect(title(page)).toHaveText('Two-dimensional arrays');
@@ -88,7 +86,6 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
 
   await t.test('2D layout, coordinates, highlights and loop steps',async()=>{
     await go(page,'Two-dimensional arrays');
-    await btn(page,'Demonstrate').click();
     await btn(page,'Two-dimensional grid').click();
     await cell(page,'2D array row 1 column 2').click();
     await expect(chapter(page).locator('code:visible').last()).toContainText('a[1][2] = 60');
@@ -106,7 +103,6 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
 
   await t.test('matrix presets and sparsity controls',async()=>{
     await go(page,'Introduction to matrices');
-    await btn(page,'Demonstrate').click();
     await btn(page,'Square').click();
     await expect(page.getByRole('spinbutton',{name:'Rows'})).toHaveValue('2');
     await btn(page,'Zero').click();
@@ -119,7 +115,6 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
     await btn(page,'Clear matrix').click();
     await expect(cell(page,'matrix row 1 column 2')).toHaveValue('0');
     await go(page,'What is a sparse matrix');
-    await btn(page,'Demonstrate').click();
     await expect(chapter(page).getByText('70%',{exact:true})).toBeVisible();
     await btn(page,'sparsity row 0 column 0').click();
     await expect(chapter(page).getByText('65%',{exact:true})).toBeVisible();
@@ -142,8 +137,10 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
     await expect(btn(page,'Next step')).toBeInViewport();
     await clickNext(page,3);
     await expect(rows.first().locator('td')).toHaveText(['0','2','3']);
+    await expect(chapter(page).locator('.flight-value')).toHaveText(['0','2','3']);
     await btn(page,'Previous step').click();
     await expect(rows).toHaveCount(0);
+    await expect(chapter(page).locator('.flight-value')).toHaveCount(0);
     await btn(page,'Play').click();
     await btn(page,'Pause').click();
     await page.getByRole('slider',{name:'Conversion speed'}).press('End');
@@ -281,7 +278,6 @@ test('a phone can move a number by touch and open study notes',{timeout:30000},a
   page.setDefaultTimeout(5000);
   await page.goto(url);
   await btn(page,'Begin Experience').tap();
-  await btn(page,'Demonstrate').tap();
   const first=await btn(page,'10').boundingBox();
   const slot=await btn(page,'Index 0, empty').boundingBox();
   assert.ok(first&&slot);
@@ -321,7 +317,7 @@ test('all seven program interfaces run, validate, reset and copy the displayed C
   for(const [i,name] of teaching.entries()){
     const program=programs[i];
     await go(page,name);
-    await btn(page,'Program').click();
+    await btn(page,'C program').click();
     const input=page.getByRole('textbox',{name:'Input',exact:true});
     const output=chapter(page).getByLabel('Simulated output');
     await expect(input).toHaveValue(program.example);
@@ -353,6 +349,10 @@ test('all seven program interfaces run, validate, reset and copy the displayed C
     await btn(page,'Copy Code').click();
     await expect(chapter(page).getByText('Code copied.',{exact:true})).toBeVisible();
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),source(program));
+    await btn(page,'Back to lesson').click();
+    await expect(chapter(page).locator('.lesson-theory:visible')).toHaveCount(1);
+    await btn(page,'C program').click();
+    await expect(input).toHaveValue(program.example);
   }
 });
 
@@ -383,35 +383,52 @@ test('every teaching view fits all six classroom viewports',{timeout:150000},asy
     await go(page,name);
     const nav=chapter(page).getByRole('navigation',{name:'Chapter views'});
     const views=await nav.getByRole('button').allTextContents();
+    await expect(chapter(page).locator('.lesson-theory:visible')).toHaveCount(1);
     for(const view of views){
       await btn(page,view).click();
       await check(`${name} / ${view}`);
-      if(view==='Program'){
-        if(index===5)await cell(page,'Input').fill(`8 8\n${Array.from({length:8},()=>Array(8).fill(-999).join(' ')).join('\n')}`);
-        await btn(page,'Generate Output').click();
-        for(let i=1;i<programs[index].pages.length;i++){
-          await btn(page,'Next code page').click();
-          await check(`${name} / Program page ${i+1}`);
-        }
+    }
+    if(views.length)await btn(page,views[0]).click();
+    await check(name);
+    if(index===2){
+      await page.getByRole('spinbutton',{name:'Rows'}).fill('6');
+      await page.getByRole('spinbutton',{name:'Columns'}).fill('8');
+      await check('48 values in a sequence');
+      await btn(page,'Two-dimensional grid').click();
+      await check('6 × 8 array');
+    }
+    if(index===3||index===5){
+      await page.getByRole('spinbutton',{name:'Rows'}).fill('8');
+      await page.getByRole('spinbutton',{name:'Columns'}).fill('8');
+      if(index===3){
+        await check('8 × 8 matrix editor');
+        await btn(page,'Next matrix rows page').click();
+        await cell(page,'matrix row 7 column 7').fill('-999');
+        await expect(cell(page,'matrix row 7 column 7')).toHaveValue('-999');
+        await check('Last two rows of an 8 × 8 matrix');
       }
-      if(index===2&&view==='Demonstrate'){
-        await page.getByRole('spinbutton',{name:'Rows'}).fill('6');
-        await page.getByRole('spinbutton',{name:'Columns'}).fill('8');
-        await check('48 values in a sequence');
-        await btn(page,'Two-dimensional grid').click();
-        await check('6 × 8 array');
-      }
-      if(index===5&&view==='Convert'){
-        await page.getByRole('spinbutton',{name:'Rows'}).fill('8');
-        await page.getByRole('spinbutton',{name:'Columns'}).fill('8');
+      else{
         await btn(page,'Randomize').click();
         await btn(page,'Complete instantly').click();
+        await expect(cell(page,'source row 7 column 7')).toBeVisible();
         await check('8 × 8 conversion with populated output');
         await btn(page,'Reference layout').click();
         await check('8 × 8 reference layout');
         await btn(page,'With header').click();
         await check('8 × 8 triplets with header');
+        await btn(page,'Previous matrix rows page').click();
+        const previousTriplets=btn(page,'Previous triplets page');
+        if(await previousTriplets.count()&&await previousTriplets.isEnabled())await previousTriplets.click();
+        await check('8 × 8 with full pages on both sides');
       }
+    }
+    await btn(page,'C program').click();
+    if(index===5)await cell(page,'Input').fill(`8 8\n${Array.from({length:8},()=>Array(8).fill(-999).join(' ')).join('\n')}`);
+    await btn(page,'Generate Output').click();
+    await check(`${name} / C program`);
+    for(let i=1;i<programs[index].pages.length;i++){
+      await btn(page,'Next code page').click();
+      await check(`${name} / Program page ${i+1}`);
     }
   }
   await btn(page,'Exploration').click();
