@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownRight, ArrowRight, AudioLines, Crosshair, RotateCcw } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, Crosshair, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { college, course, team } from '../chapters';
@@ -53,7 +53,7 @@ export function Intro({begin, noMotion,active}:{begin:()=>void,noMotion:boolean,
   return <div className="intro">
     <div className="hero">
       <div className="hero-copy">
-        <div className="hero-kicker mono"><i/> {course}</div>
+        <div className="hero-kicker"><i/> {course}</div>
         <h1 className="hero-title" tabIndex={-1}>Sparse Matrix<span> and its Representations Using Arrays</span></h1>
         <p className="hero-topic">How do we keep the information when most values are zero?</p>
         <div className="hero-actions">
@@ -80,7 +80,7 @@ export function Intro({begin, noMotion,active}:{begin:()=>void,noMotion:boolean,
               <span className="mono">{title}</span><b>{notation}</b><span className="mono">{coordinates}</span>
             </div>)}
             <div className="matrix-face">
-              <div className="visual-top mono"><div><Crosshair size={15}/> MATRIX FIELD</div><span>8 × 10</span></div>
+              <div className="visual-top"><div><Crosshair size={15}/> Matrix</div><span>8 × 10</span></div>
               <div className="hero-matrix-wrap">
                 <div className="matrix-corner tl"/><div className="matrix-corner tr"/><div className="matrix-corner bl"/><div className="matrix-corner br"/>
                 <div className="hero-axis-x mono">{Array.from({length:10},(_,i)=><span key={i}>{String(i).padStart(2,'0')}</span>)}</div>
@@ -93,14 +93,13 @@ export function Intro({begin, noMotion,active}:{begin:()=>void,noMotion:boolean,
           </div>
         </div>
         <div className="visual-stats">
-          <div><small>ELEMENTS</small><strong>80</strong></div><div><small>NON-ZERO</small><strong>08</strong></div><div><small>SPARSITY</small><strong>90<span>%</span></strong></div>
+          <div><small>Elements</small><strong>80</strong></div><div><small>Non-zero</small><strong>8</strong></div><div><small>Sparsity</small><strong>90<span>%</span></strong></div>
         </div>
       </div>
     </div>
     <div className="credit-strip">
       <div className="credit-school"><ArrowDownRight size={18}/><span>{college}</span></div>
-      <div className="credit-team"><span className="mono">PRESENTED BY</span><span>{team.join(' · ')}</span></div>
+      <div className="credit-team"><span>{team.join(' · ')}</span></div>
     </div>
-    <button className="next-chapter" onClick={begin}><div><span className="mono"><AudioLines size={15}/> UP NEXT / CHAPTER 01</span><strong>Introduction to arrays</strong></div><ArrowRight size={24}/></button>
   </div>;
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chromium, expect } from '@playwright/test';
+import { programs, runProgram, source } from '../app/programs.ts';
 
 const url=process.env.TEST_URL||'http://localhost:3000';
 const launch={headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']};
@@ -42,6 +43,7 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
   await expect(btn(page,'Skip intro')).toBeVisible();
   await btn(page,'Skip intro').click();
   await btn(page,'Begin Experience').click();
+  await btn(page,'Demonstrate').click();
 
   await t.test('introductory drag, keyboard placement, reset, and chapter movement',async()=>{
     await expect(title(page)).toHaveText('Introduction to arrays');
@@ -57,24 +59,26 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
     await btn(page,'Previous chapter').click();
     await expect(btn(page,'Index 4, value 50')).toBeVisible();
     await btn(page,'Reset demo').click();
+    await btn(page,'Demonstrate').click();
     await expect(btn(page,'Index 4, empty')).toBeVisible();
   });
 
   await t.test('1D edit, drag swap, resize, code synchronization and cursor keys',async()=>{
     await go(page,'Single-dimensional arrays');
+    await btn(page,'Demonstrate').click();
     const first=cell(page,'array index 0'),second=cell(page,'array index 1');
     await second.fill('-8');
     await second.press('ArrowLeft');
     await expect(title(page)).toHaveText('Single-dimensional arrays');
-    await expect(chapter(page).locator('pre').first()).toContainText('a[1] = -8');
+    await expect(chapter(page).locator('code:visible').last()).toContainText('a[1] = -8');
     await drag(page,btn(page,'Drag array index 0'),second);
     await expect(first).toHaveValue('-8');
     await expect(second).toHaveValue('10');
-    await btn(page,'Add cell').click();
-    await expect(page.getByLabel('Array size')).toHaveValue('6');
-    await btn(page,'Remove last').click();
-    await btn(page,'Indices').click();
-    await expect(chapter(page).locator('pre').last()).toContainText('scanf');
+    await page.getByLabel('Array size').fill('6');
+    await expect(cell(page,'array index 5')).toHaveValue('0');
+    await btn(page,'Program').click();
+    await expect(cell(page,'Input')).toHaveValue('6\n-8 10 30 40 50 0');
+    await btn(page,'Demonstrate').click();
     await title(page).focus();
     await page.keyboard.press('ArrowRight');
     await expect(title(page)).toHaveText('Two-dimensional arrays');
@@ -84,9 +88,10 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
 
   await t.test('2D layout, coordinates, highlights and loop steps',async()=>{
     await go(page,'Two-dimensional arrays');
+    await btn(page,'Demonstrate').click();
     await btn(page,'Two-dimensional grid').click();
     await cell(page,'2D array row 1 column 2').click();
-    await expect(chapter(page).locator('pre').first()).toContainText('a[1][2] = 60');
+    await expect(chapter(page).locator('code:visible').last()).toContainText('a[1][2] = 60');
     await btn(page,'Highlight row').click();
     await btn(page,'Highlight column').click();
     await title(page).focus();
@@ -101,6 +106,7 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
 
   await t.test('matrix presets and sparsity controls',async()=>{
     await go(page,'Introduction to matrices');
+    await btn(page,'Demonstrate').click();
     await btn(page,'Square').click();
     await expect(page.getByRole('spinbutton',{name:'Rows'})).toHaveValue('2');
     await btn(page,'Zero').click();
@@ -113,6 +119,7 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
     await btn(page,'Clear matrix').click();
     await expect(cell(page,'matrix row 1 column 2')).toHaveValue('0');
     await go(page,'What is a sparse matrix');
+    await btn(page,'Demonstrate').click();
     await expect(chapter(page).getByText('70%',{exact:true})).toBeVisible();
     await btn(page,'sparsity row 0 column 0').click();
     await expect(chapter(page).getByText('65%',{exact:true})).toBeVisible();
@@ -130,6 +137,7 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
 
   await t.test('conversion through all layouts, zero and negative matrices',async()=>{
     await go(page,'Sparse matrix representation using arrays');
+    await btn(page,'Convert').click();
     const rows=chapter(page).locator('table:visible tbody tr');
     await expect(btn(page,'Next step')).toBeInViewport();
     await clickNext(page,3);
@@ -179,15 +187,8 @@ test('seven sections, navigation and classroom interactions', {timeout:120000}, 
     await expect(chapter(page).locator('.rebuild p[role=status]')).toContainText('rebuilt matrix matches');
   });
 
-  await t.test('C simulator, storage lab, quiz, presenter settings and fullscreen',async()=>{
+  await t.test('storage lab, quiz, presenter settings and fullscreen',async()=>{
     await go(page,'Implementation, advantages and conclusion');
-    await clickNext(page);
-    await expect(chapter(page).locator('.executing')).toContainText('for (i = 0');
-    await btn(page,'Complete instantly').click();
-    await expect(chapter(page).locator('pre:visible').last()).toContainText('3 2 6');
-    await btn(page,'Copy program').click();
-    await expect(chapter(page).getByText('Program copied.',{exact:true})).toBeVisible();
-    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/scanf/);
     await btn(page,'Storage & uses').click();
     for(const bytes of ['80 B','72 B','84 B'])await expect(chapter(page).getByText(bytes,{exact:true})).toBeVisible();
     await btn(page,'Dense example').click();
@@ -243,10 +244,10 @@ test('public sharing, study notes, real download, offline and responsive layout'
   await page.getByRole('link',{name:'Study notes',exact:true}).click();
   await expect(page).toHaveURL(/\/notes\/$/);
   await expect(page.getByRole('heading',{level:1})).toHaveText('Sparse Matrix and its Representations Using Arrays');
-  await expect(page.locator('.notes-part')).toHaveCount(16);
+  await expect(page.locator('.notes-part')).toHaveCount(23);
   await page.getByRole('link',{name:'C implementation',exact:true}).click();
   await expect(page).toHaveURL(/#program$/);
-  await btn(page,'Copy C program').click();
+  await page.locator('#c-program-6').getByRole('button',{name:'Copy C program'}).click();
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/int compact/);
   const pdf=await page.request.get('/Sparse_Matrix_and_its_Representations_Using_Arrays.pdf');
   assert.equal(pdf.status(),200);
@@ -261,11 +262,12 @@ test('public sharing, study notes, real download, offline and responsive layout'
   }
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('.notes-part')).toHaveCount(16);
+  await expect(page.locator('.notes-part')).toHaveCount(23);
   await page.getByRole('link',{name:'Presentation',exact:true}).click();
   await expect(title(page)).toContainText('Sparse Matrix');
   await btn(page,'Begin Experience').click();
   await go(page,'Sparse matrix representation using arrays');
+  await btn(page,'Convert').click();
   await btn(page,'Complete instantly').click();
   await expect(chapter(page).locator('table:visible tbody tr')).toHaveCount(6);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -279,6 +281,7 @@ test('a phone can move a number by touch and open study notes',{timeout:30000},a
   page.setDefaultTimeout(5000);
   await page.goto(url);
   await btn(page,'Begin Experience').tap();
+  await btn(page,'Demonstrate').tap();
   const first=await btn(page,'10').boundingBox();
   const slot=await btn(page,'Index 0, empty').boundingBox();
   assert.ok(first&&slot);
@@ -299,4 +302,120 @@ test('a phone can move a number by touch and open study notes',{timeout:30000},a
   await page.getByRole('complementary',{name:'Chapters'}).getByRole('link',{name:'Study notes',exact:true}).tap();
   await expect(page.locator('.notes-title h1')).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+const teaching = [
+  'Introduction to arrays','Single-dimensional arrays','Two-dimensional arrays',
+  'Introduction to matrices','What is a sparse matrix',
+  'Sparse matrix representation using arrays','Implementation, advantages and conclusion',
+];
+const displaySizes = [[1920,1080],[1600,900],[1536,864],[1440,900],[1366,768],[1280,720]];
+
+test('all seven program interfaces run, validate, reset and copy the displayed C source',{timeout:90000},async t=>{
+  const browser=await chromium.launch(launch);
+  t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:1280,height:720},permissions:['clipboard-read','clipboard-write'],reducedMotion:'reduce'});
+  const page=await context.newPage();
+  await page.goto(url);
+  const custom=['4','3 7 -2 0','1 3 -8 0 5','2 2 1 0 -2 3','2 2 0 0 0 -6','2 2 -5 0 0 7','2 2 4'];
+  for(const [i,name] of teaching.entries()){
+    const program=programs[i];
+    await go(page,name);
+    await btn(page,'Program').click();
+    const input=page.getByRole('textbox',{name:'Input',exact:true});
+    const output=chapter(page).getByLabel('Simulated output');
+    await expect(input).toHaveValue(program.example);
+    await btn(page,'Generate Output').click();
+    const expected=runProgram(program,program.example).trimEnd().split('\n');
+    await expect(output).toHaveText(expected.slice(0,5).join('\n'));
+    if(expected.length>5){
+      await btn(page,'Next output page').click();
+      await expect(output).toHaveText(expected.slice(5).join('\n'));
+      await btn(page,'Previous output page').click();
+    }
+    await input.fill(custom[i]);
+    await input.press('ArrowLeft');
+    await btn(page,'Generate Output').click();
+    await expect(output).toHaveText(runProgram(program,custom[i]).trimEnd());
+    await input.fill('X');
+    await btn(page,'Generate Output').click();
+    await expect(chapter(page).getByRole('alert')).toContainText('whole numbers');
+    await btn(page,'Reset').click();
+    await expect(input).toHaveValue(program.example);
+    await expect(output).toHaveText('Ready to run.');
+    await input.fill(custom[i]);
+    await btn(page,'Load Example').click();
+    await expect(input).toHaveValue(program.example);
+    if(program.pages.length>1){
+      await btn(page,'Next code page').click();
+      await expect(chapter(page).locator('.code-step')).toContainText(program.pages[1][0]);
+    }
+    await btn(page,'Copy Code').click();
+    await expect(chapter(page).getByText('Code copied.',{exact:true})).toBeVisible();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),source(program));
+  }
+});
+
+test('every teaching view fits all six classroom viewports',{timeout:150000},async t=>{
+  const browser=await chromium.launch(launch);
+  t.after(()=>browser.close());
+  const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  const failures=[];
+  await page.goto(url);
+  await page.evaluate(()=>document.fonts.ready);
+  async function check(name){
+    for(const [width,height] of displaySizes){
+      await page.setViewportSize({width,height});
+      const result=await page.evaluate(async()=>{
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        window.scrollTo(0,0);
+        const rect=document.querySelector('.deck-navigation').getBoundingClientRect();
+        const stage=document.querySelector('.chapter:not([hidden])').getBoundingClientRect();
+        return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,navBottom:rect.bottom,contentBottom:stage.bottom,navTop:rect.top};
+      });
+      if(result.scrollWidth>width+1||result.scrollHeight>height+1||result.navBottom>height+1||result.contentBottom>result.navTop+1){
+        failures.push({name,width,height,...result});
+      }
+    }
+  }
+  await check('Opening');
+  for(const [index,name] of teaching.entries()){
+    await go(page,name);
+    const nav=chapter(page).getByRole('navigation',{name:'Chapter views'});
+    const views=await nav.getByRole('button').allTextContents();
+    for(const view of views){
+      await btn(page,view).click();
+      await check(`${name} / ${view}`);
+      if(view==='Program'){
+        if(index===5)await cell(page,'Input').fill(`8 8\n${Array.from({length:8},()=>Array(8).fill(-999).join(' ')).join('\n')}`);
+        await btn(page,'Generate Output').click();
+        for(let i=1;i<programs[index].pages.length;i++){
+          await btn(page,'Next code page').click();
+          await check(`${name} / Program page ${i+1}`);
+        }
+      }
+      if(index===2&&view==='Demonstrate'){
+        await page.getByRole('spinbutton',{name:'Rows'}).fill('6');
+        await page.getByRole('spinbutton',{name:'Columns'}).fill('8');
+        await check('48 values in a sequence');
+        await btn(page,'Two-dimensional grid').click();
+        await check('6 × 8 array');
+      }
+      if(index===5&&view==='Convert'){
+        await page.getByRole('spinbutton',{name:'Rows'}).fill('8');
+        await page.getByRole('spinbutton',{name:'Columns'}).fill('8');
+        await btn(page,'Randomize').click();
+        await btn(page,'Complete instantly').click();
+        await check('8 × 8 conversion with populated output');
+        await btn(page,'Reference layout').click();
+        await check('8 × 8 reference layout');
+        await btn(page,'With header').click();
+        await check('8 × 8 triplets with header');
+      }
+    }
+  }
+  await btn(page,'Exploration').click();
+  await expect(btn(page,'Exit fullscreen')).toBeVisible();
+  await check('Fullscreen program view');
+  assert.deepEqual(failures,[]);
 });

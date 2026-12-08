@@ -1,16 +1,14 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, ChevronDown, Command, Expand, Brackets, Menu, Minimize, Monitor, RotateCcw, Settings2, Share2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Expand, Brackets, Menu, Minimize, Monitor, RotateCcw, Settings2, Share2, X } from 'lucide-react';
 import { motion, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { chapters } from './chapters';
 import { Intro } from './components/Intro';
-import { ArrayIntro, ArrayChapter, Matrices, Sparsity, TwoDimensions, type ChapterProps } from './components/Foundation';
-import { RepresentationSection, ImplementationSection } from './components/SectionLabs';
+import { TeachingSection } from './components/SectionLabs';
 import { ShareContent, StudyLinks } from './components/StudyLinks';
 import { Range } from './components/Controls';
 
-const components: React.ComponentType<ChapterProps>[] = [ArrayIntro, ArrayChapter, TwoDimensions, Matrices, Sparsity, RepresentationSection, ImplementationSection];
 const last=chapters.length-1;
 const format=(i:number)=>String(i).padStart(2,'0');
 
@@ -102,7 +100,7 @@ export default function Home(){
     <div className={`site ${presentation?'presentation':''} ${noMotion?'no-motion':''}`}>
       <header className="site-header">
         <button className="brand" onClick={()=>navigate(0)} aria-label="Beyond Zero home"><span className="brand-icon"><Brackets size={19}/></span><span>beyond<span>zero.</span></span></button>
-        <div className="header-course mono">DATA STRUCTURES USING C</div>
+
         <div className="header-actions">
           <button className="nav-menu" aria-expanded={menu} aria-controls="chapter-menu" onClick={()=>{setMenu(!menu);setPresenter(false);setShare(false);}}><Menu size={17}/><span>Chapters</span><ChevronDown className="chevron" size={13}/></button>
           <button className={`mode-toggle ${presentation?'on':''}`} aria-label={presentation?'Presentation':'Exploration'} aria-pressed={presentation} onClick={togglePresentation} title={presentation?'Switch to exploration mode':'Switch to presentation mode'}><Monitor size={16}/><span>{presentation?'Presentation':'Exploration'}</span></button>
@@ -114,27 +112,29 @@ export default function Home(){
       {fullMessage&&<div className="fullscreen-status" role="status">{fullMessage}</div>}
       <div className="progress-shell"><div className="progress-fill" style={{width:`${100*(current+1)/chapters.length}%`}}/></div>
       <div className="page-shell">
-        <div className="chapter-bar mono"><div><span className="chapter-label">{current===0?'INTRODUCTION':`SECTION ${format(current)}`}</span><span className="bar-divider"/> <span>{format(current)} / {format(last)}</span></div><div className="chapter-bar-right"><span>{chapter.tag.toUpperCase()}</span><button aria-label="Previous chapter" onClick={()=>navigate(current-1)} disabled={current===0}><ArrowLeft size={16}/></button><button aria-label="Next chapter" onClick={()=>navigate(current+1)} disabled={current===last}><ArrowRight size={16}/></button></div></div>
         <main ref={container} id="main-content">
           {visited.map(i=>{
-            const Component=components[i-1];
             const info=chapters[i];
             return <section className={`chapter chapter-${i}`} aria-label={info.title} key={`${i}-${reset[i]??0}`} hidden={i!==current}>
               <motion.div key="body" animate={{opacity:i===current?1:0,y:i===current?0:8}} initial={false} transition={{duration:noMotion?0:.24}}>
               {i===0?<Intro begin={()=>navigate(1)} noMotion={noMotion} active={i===current}/>:<>
-                <div className="lesson-header"><div><h1 tabIndex={-1}>{info.title}</h1><p>{info.desc}</p></div><button className="text-button reset-chapter" title="Reset current demonstration" onClick={()=>setReset(prev=>({...prev,[i]:(prev[i]??0)+1}))}><RotateCcw size={16}/> Reset demo</button></div>
-                <Component active={i===current} noMotion={noMotion} speed={speed}/>
+                <div className="lesson-header"><div><h1 tabIndex={-1}>{info.title}</h1></div><button className="text-button reset-chapter" title="Reset current demonstration" onClick={()=>setReset(prev=>({...prev,[i]:(prev[i]??0)+1}))}><RotateCcw size={16}/> Reset demo</button></div>
+                <TeachingSection index={i-1} chapter={{active:i===current,noMotion,speed}}/>
               </>}
               </motion.div>
             </section>;
           })}
         </main>
-        <footer className="site-footer mono"><span><Command size={14}/> <span>← →</span> CHAPTERS <span>SPACE</span> STEP</span><span>BEYOND ZERO <i/> DATA STRUCTURES USING C</span></footer>
+        <footer className="deck-navigation" aria-label="Chapter navigation">
+          <button aria-label="Previous chapter" onClick={()=>navigate(current-1)} disabled={current===0}><ArrowLeft size={18}/> Previous</button>
+          <span>{current===0?'Opening':`Chapter ${current} of ${last}`}</span>
+          <button aria-label="Next chapter" onClick={()=>navigate(current+1)} disabled={current===last}>Next <ArrowRight size={18}/></button>
+        </footer>
       </div>
       {menu&&<aside className="drawer" id="chapter-menu" aria-label="Chapters"><div className="drawer-header"><h2>Chapters</h2><button className="icon-button" aria-label="Close chapters" onClick={()=>setMenu(false)}><X size={19}/></button></div><nav className="chapter-list">{chapters.map((info,i)=><button key={info.title} aria-current={current===i?'step':undefined} onClick={()=>navigate(i)}><span className="mono">{format(i)}</span><strong>{info.title}</strong><ArrowRight size={16}/></button>)}</nav><StudyLinks/><button className="text-button" onClick={restart}><RotateCcw size={15}/> Restart entire presentation</button></aside>}
-      {presenter&&<aside className="drawer" aria-label="Presenter panel"><div className="drawer-header"><h2>Presenter panel</h2><button className="icon-button" aria-label="Close presenter panel" onClick={()=>setPresenter(false)}><X size={19}/></button></div><p className="mono">CHAPTER {format(current)} / {format(last)}</p><h3>{chapter.title}</h3><p>{chapter.note}</p><p className="muted">About {chapter.time} min here · {chapters.reduce((sum,x)=>sum+x.time,0)} min total</p><Range label="Global playback speed" min={.5} max={3} step={.5} value={speed} suffix="×" change={setSpeed}/><label className="check"><input type="checkbox" checked={disable} onChange={e=>setDisable(e.target.checked)}/> Disable animations</label>
+      {presenter&&<aside className="drawer" aria-label="Presenter panel"><div className="drawer-header"><h2>Presenter panel</h2><button className="icon-button" aria-label="Close presenter panel" onClick={()=>setPresenter(false)}><X size={19}/></button></div><h3>{chapter.title}</h3><p>{chapter.note}</p><p className="muted">About {chapter.time} min here · {chapters.reduce((sum,x)=>sum+x.time,0)} min total</p><Range label="Global playback speed" min={.5} max={3} step={.5} value={speed} suffix="×" change={setSpeed}/><label className="check"><input type="checkbox" checked={disable} onChange={e=>setDisable(e.target.checked)}/> Disable animations</label>
       <label className="check quick">Jump to chapter <select value={current} onChange={e=>{navigate(Number(e.target.value));setPresenter(false);}}>{chapters.map((info,i)=><option key={i} value={i}>{format(i)} · {info.title} ({info.time} min)</option>)}</select></label>
-      <button className="text-button" onClick={restart}><RotateCcw size={15}/> Restart entire presentation</button></aside>}
+      <details className="shortcut-help"><summary>Keyboard shortcuts</summary><p>Left and Right change chapters. Home and End jump to the first and last chapters. Space advances the current demonstration. Escape closes this panel.</p></details><button className="text-button" onClick={restart}><RotateCcw size={15}/> Restart entire presentation</button></aside>}
       {share&&<aside className="drawer" aria-label="Share presentation"><div className="drawer-header"><h2>Share Beyond Zero</h2><button className="icon-button" aria-label="Close sharing" onClick={()=>setShare(false)}><X size={19}/></button></div><ShareContent/></aside>}
     </div>
   </MotionConfig>;

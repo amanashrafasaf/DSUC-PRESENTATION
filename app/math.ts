@@ -36,70 +36,9 @@ export function coordinateRows(entries: Entry[]) {
 export function storage(rows: number, cols: number, nnz: number, bytes = 4) {
   return [rows * cols, 3 * nnz, 3 * (nnz + 1)].map(n => n * bytes);
 }
-export function consoleRows(entries: Entry[]) {
-  return entries.map(entry => entry.join(' ')).join('\n');
-}
 export function randomMatrix(rows: number, cols: number, zeroRate = .65): Matrix {
   return zeros(rows,cols).map(row=>row.map(()=>Math.random()<zeroRate?0:(Math.random()<.25?-1:1)*(1+Math.floor(Math.random()*9))));
 }
 export function cArray(m: Matrix) {
   return `int a[${m.length}][${m[0].length}] = {\n${m.map(row=>`    { ${row.join(', ')} }`).join(',\n')}\n};`;
-}
-export function cProgram(m: Matrix) {
-  return [
-    '#include <stdio.h>', '',
-    `#define ROWS ${m.length}`, `#define COLS ${m[0].length}`, '',
-    'int main(void) {',
-    '    int a[ROWS][COLS];',
-    '    int compact[ROWS * COLS][3];',
-    '    int i, j, k = 0;', '',
-    '    for (i = 0; i < ROWS; i++) {',
-    '        for (j = 0; j < COLS; j++) {',
-    '            if (scanf("%d", &a[i][j]) != 1) return 1;',
-    '        }',
-    '    }', '',
-    '    // Store one non-zero entry per row.',
-    '    for (i = 0; i < ROWS; i++) {',
-    '        for (j = 0; j < COLS; j++) {',
-    '            if (a[i][j] != 0) {',
-    '                compact[k][0] = i;',
-    '                compact[k][1] = j;',
-    '                compact[k][2] = a[i][j];',
-    '                k++;',
-    '            }',
-    '        }',
-    '    }', '',
-    '    for (i = 0; i < k; i++) {',
-    '        printf("%d %d %d\\n", compact[i][0],',
-    '               compact[i][1], compact[i][2]);',
-    '    }',
-    '    return 0;',
-    '}'
-  ];
-}
-export function cTrace(m: Matrix) {
-  const lines = cProgram(m);
-  const conversionLoop = lines.findIndex(line => line.includes('Store one'));
-  const actions = [{ line: lines.findIndex(line => line.includes('int i, j')), processed: 0, entry: undefined as Entry | undefined, k: 0, printed: 0 }];
-  let processed = 0;
-  let k = 0;
-  const outerLoop = lines.findIndex((line, index) => index > conversionLoop && line.includes('for (i'));
-  const print = lines.findIndex(line => line.includes('printf'));
-  for (const entry of scan(m)) {
-    const [r, c, value] = entry;
-    if (c === 0) actions.push({line:outerLoop,processed,entry:[r,-1,0],k,printed:0});
-    actions.push({line:outerLoop + 1,processed,entry,k,printed:0});
-    actions.push({line:outerLoop + 2,processed,entry,k,printed:0});
-    if (value !== 0) {
-      actions.push({line:outerLoop + 3,processed,entry,k,printed:0});
-      actions.push({line:outerLoop + 4,processed,entry,k,printed:0});
-      actions.push({line:outerLoop + 5,processed:processed + 1,entry,k,printed:0});
-      k++;
-      actions.push({line:outerLoop + 6,processed:processed + 1,entry,k,printed:0});
-    }
-    processed++;
-  }
-  for (let printed = 1; printed <= k; printed++) actions.push({line:print,processed,entry:undefined,k,printed});
-  actions.push({line:lines.findLastIndex(line => line.includes('return 0')),processed,entry:undefined,k,printed:k});
-  return actions;
 }

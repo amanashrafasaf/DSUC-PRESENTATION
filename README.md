@@ -14,7 +14,7 @@ npm start
 
 Open `http://localhost:3000`. The production export contains all fonts and application assets. Open it once with the server running to let its service worker cache the presentation for an offline browser reload. The local server itself also runs without internet access after the build.
 
-Use the chapter menu or the arrow keys to navigate. Space steps the current demonstration when focus is on the chapter heading or page. Home and End jump to the opening and final section. The presenter panel has notes, timing, playback speed, and a reduced-animation switch. Keyboard users can select tokens and activate their drop zones with Enter.
+Use the chapter menu or the arrow keys to navigate. Open **Understand**, a demonstration, or **Program** in each teaching chapter. The Program view runs a labeled simulation and provides controls to read every code and output page. Space steps the current demonstration when focus is on the chapter heading or page. Home and End jump to the opening and final section. The presenter panel has notes, timing, playback speed, and a reduced-animation switch. Keyboard users can select tokens and activate their drop zones with Enter.
 
 ## Verify
 

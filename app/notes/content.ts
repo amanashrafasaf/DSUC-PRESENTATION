@@ -1,4 +1,4 @@
-import { cProgram, consoleRows, coordinateRows, example, storage, triplets } from '../math';
+import { coordinateRows, example, storage, triplets } from '../math';
 
 export { arrayValues, gridValues } from '../math';
 export const entries = triplets(example);
@@ -9,9 +9,6 @@ export const total = rows * columns;
 export const zeroCount = total - count;
 export const percentZero = zeroCount * 100 / total;
 export const articleRows = coordinateRows(entries);
-export const program = cProgram(example).join('\n');
-export const sampleInput = example.map(row => row.join(' ')).join('\n');
-export const sampleOutput = consoleRows(entries);
 export const memory = storage(rows, columns, count);
 
 export const contents = [

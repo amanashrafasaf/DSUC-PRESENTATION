@@ -36,12 +36,12 @@ export function Quiz(){
     setIndex(index+1);setAnswer(null);setPicked('');
   }
   return <div className="chapter-stack"><progress max={questions.length} value={done?questions.length:index+Number(answer!==null)} aria-label="Quiz progress"/>
-    {done?<Panel title="Challenge complete" detail="FINAL SCORE"><div className="quiz-score">{score}<span> / {questions.length}</span></div><button className="primary" onClick={()=>{setIndex(0);setAnswer(null);setScore(0);setDone(false);setPicked('');}}><RotateCcw size={16}/> Play again</button></Panel>:
-    <div className="split quiz"><Panel title={q.text} detail={`QUESTION ${index+1} / ${questions.length}`}>
+    {done?<Panel title="Challenge complete" ><div className="quiz-score">{score}<span> / {questions.length}</span></div><button className="primary" onClick={()=>{setIndex(0);setAnswer(null);setScore(0);setDone(false);setPicked('');}}><RotateCcw size={16}/> Play again</button></Panel>:
+    <div className="split quiz"><Panel title={q.text} detail={`Question ${index+1} of ${questions.length}`}>
       {q.matrix&&<MatrixGrid m={q.matrix} id="quiz" onSelect={q.click?choose:undefined} select={q.click&&typeof answer==='number'?answer:-1} shade/>}
       {q.match?<DragBoard drop={from=>choose(from)}><div className="tools match-tokens">{q.options.map(option=><Token id={String(option)} key={option} choose={()=>setPicked(String(option))}>{option}</Token>)}</div><DropZone id="quiz-match" label="Match the first non-zero cell" choose={()=>{if(picked)choose(picked);}}>{answer??(picked?`Place ${picked}`:'Drop the matching triplet here')}</DropZone></DragBoard>:
         <div className="quiz-options">{q.options.map(option=><button key={option} aria-pressed={answer===option} disabled={answer!==null} onClick={()=>choose(option)}>{option}</button>)}</div>}
-    </Panel><Panel title="Answer feedback" detail={`SCORE · ${score}`}>{answer===null?<p>Choose an answer to see the explanation.</p>:<><div className={`status ${answer===q.answer?'success':''}`} role="status">{answer===q.answer?<><Check size={17}/> Correct</>:'Take another look at the explanation.'}</div><p>{q.explain}</p><button className="primary" data-step onClick={next}>{index===questions.length-1?'See score':'Next question'}<ArrowRight size={16}/></button></>}</Panel></div>}
+    </Panel><Panel title="Answer feedback" detail={`Score: ${score}`}>{answer===null?<p>Choose an answer to see the explanation.</p>:<><div className={`status ${answer===q.answer?'success':''}`} role="status">{answer===q.answer?<><Check size={17}/> Correct</>:'Take another look at the explanation.'}</div><p>{q.explain}</p><button className="primary" data-step onClick={next}>{index===questions.length-1?'See score':'Next question'}<ArrowRight size={16}/></button></>}</Panel></div>}
   </div>;
 }
 
@@ -50,9 +50,8 @@ const finalTable=tripletArray(finalM);
 export function Conclusion({active,noMotion,speed}:ChapterProps){
   const player=usePlayer(finalTable.length,active,speed*2);
   return <div className="chapter-stack conclusion"><h2>Same information, fewer entries.</h2><div className="split">
-    <Panel title="The original matrix" detail="12 × 20 · 240 INTEGERS"><div className={`final-grid mono ${player.step>0?'faded':''}`}>{finalM.flat().map((v,i)=><span key={i} className={v?'nz':'z'}>{v}</span>)}</div></Panel>
-    <Panel title="The compact representation" detail="18 INTEGERS AT COMPLETION"><motion.div initial={false} animate={{opacity:player.step?1:.38}} transition={{duration:noMotion?0:.2}}><Table rows={finalTable.slice(0,Math.max(1,player.step))}/></motion.div><Transport player={player} total={finalTable.length}/></Panel></div>
-    <div className="closing-copy"><p>Arrays give values an order. Sparse representations use that order to store positions and values. When zeros are common enough, the result takes less space and can reconstruct every original cell.</p><div><strong>{college}</strong><span>{team.join(' · ')}</span></div></div>
-    <StudyLinks/>
+    <Panel title="The original matrix" detail="12 × 20 · 240 integers"><div className={`final-grid mono ${player.step>0?'faded':''}`}>{finalM.flat().map((v,i)=><span key={i} className={v?'nz':'z'}>{v}</span>)}</div></Panel>
+    <Panel title="The compact representation" detail="18 integers when complete"><motion.div initial={false} animate={{opacity:player.step?1:.38}} transition={{duration:noMotion?0:.2}}><Table rows={finalTable.slice(0,Math.max(1,player.step))}/></motion.div><Transport player={player} total={finalTable.length}/></Panel></div>
+    <div className="closing-copy"><p>Arrays give values an order. Sparse representations use that order to store positions and values. When zeros are common enough, the result takes less space and can reconstruct every original cell.</p><div><strong>{college}</strong><span>{team.join(' · ')}</span><StudyLinks/></div></div>
   </div>;
 }

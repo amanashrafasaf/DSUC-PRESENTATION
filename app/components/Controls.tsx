@@ -3,8 +3,9 @@
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { ArrowLeft, ArrowRight, FastForward, Pause, Play, RotateCcw } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { integer, type Entry } from '../math';
+import { Pager } from './ProgramView';
 
 export function NumberField({label,value,onChange,min=1,max=8}:{label:string,value:number,onChange:(value:number)=>void,min?:number,max?:number}) {
   const [draft,setDraft]=useState<string|null>(null);
@@ -37,32 +38,49 @@ export function DropZone({id,children,choose,label}:{id:string,children:ReactNod
   const {setNodeRef,isOver}=useDroppable({id});
   return <button type="button" className={`drop-zone ${isOver?'over':''}`} ref={setNodeRef} aria-label={label} onClick={choose}>{children}</button>;
 }
-function Cell({id,value,selected,highlight,editable,onSelect,onChange,interactive,label,animate}:{id:string,value:number|null,selected:boolean,highlight:boolean,editable:boolean,onSelect:()=>void,onChange:(v:number)=>void,interactive:boolean,label:string,animate:boolean}) {
+function Cell({id,value,selected,highlight,editable,onSelect,onChange,interactive,label,animate,position}:{id:string,value:number|null,selected:boolean,highlight:boolean,editable:boolean,onSelect:()=>void,onChange:(v:number)=>void,interactive:boolean,label:string,animate:boolean,position?:CSSProperties}) {
   const {setNodeRef:setDragNode,listeners,attributes}=useDraggable({id,data:{preview:value},disabled:!editable});
   const {setNodeRef:setDropNode,isOver}=useDroppable({id,disabled:!editable});
-  return <motion.div layout={animate} ref={el=>{setDropNode(el);setDragNode(el);}} className={`cell ${selected?'selected':''} ${highlight?'highlight':''} ${isOver?'over':''} ${!value?'zero':''}`}>
+  return <motion.div layout={animate} style={position} ref={el=>{setDropNode(el);setDragNode(el);}} className={`cell ${selected?'selected':''} ${highlight?'highlight':''} ${isOver?'over':''} ${!value?'zero':''}`}>
     {editable?<><div onFocus={onSelect} className="cell-input"><IntegerInput label={label} value={value} change={onChange}/></div><button className="grip" aria-label={`Drag ${label}`} {...attributes} {...listeners}>⠿</button></>:interactive?<button type="button" aria-label={label} onClick={onSelect}>{value??'·'}</button>:<span aria-label={label}>{value??'·'}</span>}
   </motion.div>;
 }
 export function MatrixGrid({m,select=-1,row=-1,col=-1,change,onSelect,linear=false,axes=true,animate=false,id='cell',shade=false}:{m:(number|null)[][],select?:number,row?:number,col?:number,change?:(i:number,v:number)=>void,onSelect?:(i:number)=>void,linear?:boolean,axes?:boolean,animate?:boolean,id?:string,shade?:boolean}) {
   const sourceCols=m[0].length;
-  const cols=linear?m.length*sourceCols:sourceCols;
-  const activeCol=select<0?-1:linear?select:select%sourceCols;
+  const values=m.flat();
+  const cols=linear?Math.min(values.length,12):sourceCols;
+  const axesColumn=axes&&!linear;
+  const activeCol=select<0?-1:select%sourceCols;
   const activeRow=select<0?-1:Math.floor(select/sourceCols);
-  return <div className={`matrix-scroll ${shade?'shade':''}`}><div className="matrix-grid" style={{gridTemplateColumns:`${axes?'25px ':''}repeat(${cols}, minmax(${cols>10?29:38}px,1fr))`}}>
-    {axes&&<><div className="axis">↘</div>{Array.from({length:cols},(_,c)=><div className={`axis ${col===c||activeCol===c?'active-axis':''}`} key={`ax-${c}`}>{c}</div>)}</>}
-    {m.flatMap((values,r)=>[
-      axes&&!linear?<div className={`axis ${row===r||activeRow===r?'active-axis':''}`} key={`row-${r}`}>{r}</div>:null,
-      ...values.map((value,c)=>{
+  return <div className={`matrix-scroll ${shade?'shade':''}`}><div className={`matrix-grid ${linear?'linear-grid':''}`} style={{gridTemplateColumns:`${axesColumn?'32px ':''}repeat(${cols}, minmax(${linear?43:38}px,1fr))`}}>
+    {axesColumn&&<><div className="axis">↘</div>{Array.from({length:cols},(_,c)=><div className={`axis ${col===c||activeCol===c?'active-axis':''}`} key={`ax-${c}`}>{c}</div>)}</>}
+    {m.flatMap((entry,r)=>[
+      axesColumn?<div className={`axis ${row===r||activeRow===r?'active-axis':''}`} key={`row-${r}`}>{r}</div>:null,
+      ...entry.flatMap((value,c)=>{
         const i=r*sourceCols+c;
-        return <Cell key={i} id={`${id}-${i}`} value={value} label={linear?`${id} index ${i}`:`${id} row ${r} column ${c}`} selected={i===select} highlight={r===row||c===col} editable={!!change} interactive={!!onSelect} onSelect={()=>onSelect?.(i)} onChange={v=>change?.(i,v)} animate={animate}/>;
+        const gridColumn=i%cols+1;
+        const gridRow=Math.floor(i/cols)*(axes?2:1)+1;
+        return [
+          linear&&axes?<div key={`index-${i}`} className={`axis ${i===select?'active-axis':''}`} style={{gridColumn,gridRow}}>{i}</div>:null,
+          <Cell key={i} id={`${id}-${i}`} value={value} label={linear?`${id} index ${i}`:`${id} row ${r} column ${c}`} selected={i===select} highlight={r===row||c===col} editable={!!change} interactive={!!onSelect} onSelect={()=>onSelect?.(i)} onChange={v=>change?.(i,v)} animate={animate} position={linear?{gridColumn,gridRow:gridRow+Number(axes)}:undefined}/>,
+        ];
       })
     ])}
-    {axes&&linear&&<div className="axis linear-origin">0</div>}
   </div></div>;
 }
-export function Table({rows,active=-1,header=true}:{rows:Entry[],active?:number,header?:boolean}) {
-  return <div className="table-scroll"><table className="triplets"><thead><tr><th scope="col">{header?'#':'ENTRY'}</th><th scope="col">ROW</th><th scope="col">COLUMN</th><th scope="col">VALUE</th></tr></thead><tbody>{rows.map((entry,i)=><tr key={i} className={`${header&&i===0?'table-header':''} ${active===i?'table-active':''}`}><th scope="row">{header&&i===0?'HEADER':header?i:i+1}</th>{entry.map((value,c)=><td key={c}>{value}</td>)}</tr>)}</tbody></table></div>;
+export function Table({rows,active=-1,header=true,followEnd=false}:{rows:Entry[],active?:number,header?:boolean,followEnd?:boolean}) {
+  const size=7;
+  const anchor=active<0?(followEnd?rows.length-1:0):active;
+  const [browse,setBrowse]=useState<{anchor:number;page:number}>();
+  const page=browse?.anchor===anchor?browse.page:Math.max(0,Math.floor(anchor/size));
+  return <div className="paged-table">
+    <table className="triplets"><thead><tr><th scope="col">Entry</th><th scope="col">Row</th><th scope="col">Column</th><th scope="col">Value</th></tr></thead>
+    <tbody>{rows.slice(page*size,(page+1)*size).map((entry,local)=>{
+      const i=page*size+local;
+      return <tr key={i} className={`${header&&i===0?'table-header':''} ${active===i?'table-active':''}`}><th scope="row">{header&&i===0?'Header':header?i:i+1}</th>{entry.map((value,c)=><td key={c}>{value}</td>)}</tr>;
+    })}</tbody></table>
+    <Pager name="Triplets" page={page} count={Math.ceil(rows.length/size)} onPage={next=>setBrowse({anchor,page:next})}/>
+  </div>;
 }
 export function usePlayer(total:number,active:boolean,speed:number) {
   const [step,setStep]=useState(0);
@@ -82,11 +100,11 @@ export function Transport({player,total}:{player:ReturnType<typeof usePlayer>,to
     <button className="primary" onClick={player.toggle}>{player.playing?<><Pause size={16}/> Pause</>:<><Play size={16}/> Play</>}</button>
     <button title="Next step" aria-label="Next step" data-step disabled={player.step>=total} onClick={()=>player.go(player.step+1)}><ArrowRight size={16}/></button>
     <button title="Complete" aria-label="Complete instantly" disabled={player.step>=total} onClick={()=>player.go(total)}><FastForward size={16}/> Complete</button>
-    <output className="mono">{player.step} / {total}</output>
+    <output>{player.step} of {total}</output>
   </div><progress aria-label="Step progress" value={player.step} max={Math.max(1,total)}/></>;
 }
 export function Panel({title,detail,children,className=''}:{title:string,detail?:string,children:ReactNode,className?:string}) {
-  return <section className={`panel ${className}`}><div className="panel-heading"><h3>{title}</h3>{detail&&<span className="mono">{detail}</span>}</div>{children}</section>;
+  return <section className={`panel ${className}`}><div className="panel-heading"><h3>{title}</h3>{detail&&<span>{detail}</span>}</div>{children}</section>;
 }
 export function Code({children}:{children:ReactNode}) { return <pre className="code"><code>{children}</code></pre>; }
 export function Range({label,value,min=0,max=100,step=1,change,suffix=''}:{label:string,value:number,min?:number,max?:number,step?:number,change:(v:number)=>void,suffix?:string}) {
