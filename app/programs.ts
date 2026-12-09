@@ -20,6 +20,7 @@ void main()
     {
         printf("%d\t",a[i]);
     }
+
 }` },
   { title: "Two-Dimensional Array", kind: "grid", example: matrixInput(gridValues), code: String.raw`#include<stdio.h>
 int main()
@@ -32,6 +33,7 @@ int main()
     {
         for(j=0;j<c;j++)
         {
+${' '.repeat(12)}
             printf("Enter a [%d][%d]: ",i,j);
             scanf("%d",&a[i][j]);
         }

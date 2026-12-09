@@ -56,16 +56,21 @@ test('classroom layouts, program workspaces and notes download',{timeout:90000},
     await expect(page.locator('.program-error:visible')).toContainText('dimensions');
     await button('Reset').click();
     await expect(input).toHaveValue(program.example);
+    const code=page.locator('.source-code:visible');
+    let displayed=await code.textContent();
     while(await button('Next code page').isEnabled()){
       await button('Next code page').click();
+      displayed+=await code.textContent();
       await fits();
     }
+    assert.equal(displayed,source(program));
     await button('Copy Code').click();
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),source(program));
     await button('Back to lesson').click();
   }
   await page.goto(new URL('/notes/',url).href);
   await expect(page.getByRole('button',{name:'Copy C program'})).toHaveCount(3);
+  assert.deepEqual(await page.locator('.notes-program .notes-code code').allTextContents(),programs.map(program=>program.code));
   const pdf=await page.request.get(new URL('/Sparse_Matrix_and_its_Representations_Using_Arrays.pdf',url).href);
   assert.equal((await pdf.body()).subarray(0,5).toString(),'%PDF-');
 });
