@@ -39,13 +39,9 @@ test('classroom layouts, program workspaces and notes download',{timeout:90000},
     await expect(input).toHaveValue(program.example);
     await button('Generate Output').click();
     const output=page.locator('.console-output:visible');
-    let actual=await output.textContent();
-    const next=button('Next output page');
-    while(await next.count()&&await next.isEnabled()){
-      await next.click();
-      actual+=await output.textContent();
-    }
-    assert.equal(actual,runProgram(program,program.example));
+    assert.equal(await output.textContent(),runProgram(program,program.example));
+    assert.equal(await button('Next output page').count(),0);
+    assert.ok(await output.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop<=1));
     await fits();
     const custom=program.kind==='list'?'2 -4 7':'1 2 -4 7';
     await input.fill(custom);
@@ -57,15 +53,20 @@ test('classroom layouts, program workspaces and notes download',{timeout:90000},
     await button('Reset').click();
     await expect(input).toHaveValue(program.example);
     const code=page.locator('.source-code:visible');
-    let displayed=await code.textContent();
-    while(await button('Next code page').isEnabled()){
-      await button('Next code page').click();
-      displayed+=await code.textContent();
-      await fits();
-    }
-    assert.equal(displayed,source(program));
+    assert.equal(await code.textContent(),source(program));
+    assert.equal(await button('Next code page').count(),0);
+    assert.equal(await code.evaluate(el=>el.scrollTop),0);
     await button('Copy Code').click();
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),source(program));
+    await button('Back to lesson').click();
+  }
+  for(const [index,program] of [[4,programs[2]],[1,programs[0]],[2,programs[1]]]){
+    await button('Chapters').click();
+    await page.locator('.chapter-list').getByRole('button',{name:new RegExp(chapters[index],'i')}).click();
+    await button('C program').click();
+    await expect(page.getByRole('heading',{name:program.title,exact:true})).toBeVisible();
+    await expect(page.getByRole('textbox',{name:'Input',exact:true})).toHaveValue(program.example);
+    await expect(page.locator('.console-output:visible')).toHaveText('Ready to run.');
     await button('Back to lesson').click();
   }
   await page.goto(new URL('/notes/',url).href);

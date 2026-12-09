@@ -94,10 +94,11 @@ void main()
 export type Program = typeof programs[number];
 export const source = (program: Program) => program.code + '\n';
 
-export function runProgram(program: Program, input: string) {
+export function runProgram(program: Program, input: string, { echo = true } = {}) {
   const text = input.trim();
   if (!/^[-+]?\d+(?:\s+[-+]?\d+)*$/.test(text)) throw new Error('Enter whole numbers separated by spaces or new lines.');
-  const numbers = text.split(/\s+/).map(Number);
+  const entries = text.split(/\s+/);
+  const numbers = entries.map(Number);
   const list = program.kind === 'list';
   const [rows, columns] = list ? [1, numbers[0]] : numbers;
   const values = numbers.slice(list ? 1 : 2);
@@ -113,5 +114,8 @@ export function runProgram(program: Program, input: string) {
   const printed = matrix.join('\n') + (list ? '' : '\n');
   const zeros = values.filter(value => value === 0).length;
   const verdict = zeros > values.length - zeros ? `The matrix is sparse\nThe number of zeros is ${zeros}` : 'The matrix is not sparse';
-  return heading + prompts.join('') + printed + (sparse ? verdict : '');
+  const dimensionCount = list ? 1 : 2;
+  const dimensions = echo ? entries.slice(0, dimensionCount).join(' ') + '\n' : '';
+  const transcript = prompts.map((prompt, i) => prompt + (echo ? entries[i + dimensionCount] + '\n' : '')).join('');
+  return heading + dimensions + transcript + printed + (sparse ? verdict : '');
 }

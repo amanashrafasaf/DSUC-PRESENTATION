@@ -56,10 +56,17 @@ test('the program simulations match the supplied C output byte for byte',async()
       const custom=program.kind==='list'?['3 -5 0 7']:['2 2 -5 0 0 7','2 2 0 0 0 7','1 1 0'];
       for (const input of [program.example,...custom]) {
         const run=spawnSync(exe,{input,encoding:'utf8'});
-        assert.equal(run.stdout,runProgram(program,input));
+        assert.equal(run.stdout,runProgram(program,input,{echo:false}));
       }
       assert.throws(()=>runProgram(program,'1.5'),/whole numbers/);
       assert.throws(()=>runProgram(program,'9 9'),/dimensions|integers/);
     }
   } finally {await rm(output,{recursive:true,force:true});}
+});
+
+test('interactive transcripts echo each entry and leave the final verdict intact',()=>{
+  assert.equal(runProgram(programs[0],'2 -2 0'),'enter the number of elements:2\nEnter a[0]: -2\nEnter a[1]: 0\n-2\t0\t');
+  assert.equal(runProgram(programs[1],'2 1 3 6'),'Enter the rows and columns: 2 1\nEnter a [0][0]: 3\nEnter a [1][0]: 6\n3\t\n6\t\n');
+  assert.match(runProgram(programs[2],programs[2].example),/The matrix is sparse\nThe number of zeros is 14$/);
+  assert.match(runProgram(programs[2],'1 2 0 7'),/The matrix is not sparse$/);
 });

@@ -18,11 +18,13 @@ const lessons = [
     definition: 'One index selects one value.',
     explanation: 'The declaration gives the type, name and size. Edit a value or drag it to a different position to see the C expression change.',
     Demo: ArrayChapter,
+    program: programs[0],
   },
   {
     definition: 'Two indices locate a cell.',
     explanation: 'The first index selects the row. The second selects the column. During traversal, the inner loop finishes a row before the outer loop moves on.',
     Demo: TwoDimensions,
+    program: programs[1],
   },
   {
     definition: 'A matrix is a rectangular arrangement of numbers.',
@@ -33,6 +35,7 @@ const lessons = [
     definition: 'A matrix is sparse when most of its entries are zero.',
     explanation: 'The ordinary array still holds every position.',
     Demo: Sparsity,
+    program: programs[2],
   },
   {
     definition: 'Zeros can tell us which relationships are absent.',
@@ -57,9 +60,8 @@ function Applications({theory}:ChapterProps) {
 export function TeachingSection({index,title,reset,chapter}:{index:number;title:string;reset:()=>void;chapter:ChapterProps}) {
   const lesson=lessons[index];
   const {Demo}=lesson;
-  const program=index===1?programs[0]:index===2?programs[1]:index===4?programs[2]:undefined;
+  const program='program' in lesson?lesson.program:undefined;
   const [programOpen,setProgramOpen]=useState(false);
-  const [programVisited,setProgramVisited]=useState(false);
   const [input,setInput]=useState(program?.example??'');
   const programId=useId();
   const theory=<div className="lesson-theory">
@@ -71,7 +73,7 @@ export function TeachingSection({index,title,reset,chapter}:{index:number;title:
       <h1 tabIndex={-1}>{title}</h1>
       <div className="lesson-actions">
         {!programOpen&&<button className="text-button reset-chapter" aria-label="Reset demo" title="Reset current demonstration" onClick={reset}><RotateCcw size={16}/> Reset</button>}
-        {program&&<button className="program-toggle" aria-expanded={programOpen} aria-controls={programVisited?programId:undefined} onClick={()=>{setProgramVisited(true);setProgramOpen(!programOpen);}}>
+        {program&&<button className="program-toggle" aria-expanded={programOpen} aria-controls={programOpen?programId:undefined} onClick={()=>setProgramOpen(!programOpen)}>
           {programOpen?<><ArrowLeft size={17}/> Back to lesson</>:<><Code2 size={18}/> C program <ArrowUpRight size={15}/></>}
         </button>}
       </div>
@@ -79,7 +81,7 @@ export function TeachingSection({index,title,reset,chapter}:{index:number;title:
     <div className="lesson-composition" hidden={programOpen}>
       <Demo {...chapter} active={chapter.active&&!programOpen} theory={theory} onSample={program?setInput:undefined}/>
     </div>
-    {program&&programVisited&&<div id={programId} className="expanded-program" hidden={!programOpen}>
+    {program&&programOpen&&<div id={programId} className="expanded-program">
       <ProgramView program={program} input={input} setInput={setInput}/>
     </div>}
   </div>;

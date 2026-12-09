@@ -21,9 +21,10 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname === '/sw.js') return;
-  event.respondWith(caches.match(request).then(hit => hit || fetch(request).catch(error => {
-    if (request.mode === 'navigate') return caches.match('/');
-    throw error;
-  })));
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(() => caches.match(request, { ignoreSearch: true }).then(hit => hit || caches.match('/'))));
+    return;
+  }
+  event.respondWith(caches.match(request).then(hit => hit || fetch(request)));
 });
 `);

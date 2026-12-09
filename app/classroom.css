@@ -341,3 +341,24 @@ h1,h2,.brand,.hero-title,.quiz-score,.visual-stats strong { font-family: var(--h
 .console-output,.notes-io pre { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 @media (max-width:850px) { .site .sparsity-pair { grid-template-columns: minmax(0,1fr); } }
 .console-output { max-height: clamp(150px, 28dvh, 275px); overflow: auto; }
+
+.expanded-program .source-code,
+.expanded-program .console-output {
+  overflow: auto;
+  white-space: pre;
+  tab-size: 12;
+  scrollbar-color: #817397 #252034;
+  scrollbar-width: thin;
+}
+.expanded-program .source-code { tab-size: 4; height: clamp(240px, calc(100dvh - 365px), 850px); }
+.expanded-program .console-output {
+  height: clamp(120px, calc(100dvh - 610px), 650px);
+  max-height: none;
+}
+@media (max-width: 850px) {
+  .expanded-program .source-code { height: min(55dvh, 440px); }
+}
+@media print {
+  .notes-program .notes-code { line-height: 1.15; }
+  .notes-io pre { font-size: 9px; line-height: 1.1; }
+}
