@@ -2,7 +2,7 @@ export const topic = 'Sparse Matrix and its Representations Using Arrays';
 export const course = 'Data Structures Using C · BCA Semester 2';
 export const college = 'Rajagiri College of Social Sciences';
 export const reference = 'https://www.geeksforgeeks.org/dsa/sparse-matrix-representation/';
-export const team = ['Aman — Team Leader', 'Sreethu', 'Liandra', 'Aleesa', 'Hanin', 'Anand', 'Zaman'];
+export const team = ['Aman', 'Sreethu', 'Liandra', 'Aleesa', 'Hanin', 'Anand', 'Zaman'];
 
 export const chapters = [
   {title:'Beyond Zero', tag:'Opening', desc:topic, note:'Ask the room what stands out in the matrix.', time:1},

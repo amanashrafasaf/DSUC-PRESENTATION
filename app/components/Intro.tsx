@@ -99,7 +99,7 @@ export function Intro({begin, noMotion,active}:{begin:()=>void,noMotion:boolean,
     </div>
     <div className="credit-strip">
       <div className="credit-school"><ArrowDownRight size={18}/><span>{college}</span></div>
-      <div className="credit-team"><span>Team: {team.join(' · ')}</span></div>
+      <div className="credit-team"><span>Team: <strong>{team.join(' · ')}</strong></span></div>
     </div>
   </div>;
 }

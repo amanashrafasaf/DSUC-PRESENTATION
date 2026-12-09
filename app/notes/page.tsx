@@ -17,7 +17,7 @@ export default function Notes() {
         <section className="notes-part"><h2>Introduction to matrices</h2><p>A matrix is a rectangular arrangement of numbers. Its order is rows × columns.</p></section>
         <section className="notes-part"><h2>Sparse matrices</h2><p>A matrix is sparse when zeros outnumber non-zero entries. The sample below has 14 zeros and 6 non-zero entries. If both counts are equal, the matrix is not sparse.</p></section>
         <section className="notes-part"><h2>Advantages and applications</h2><p>A zero can represent a missing road connection or a product that a customer has never rated. When an algorithm can skip zeros, it may do less work. An ordinary array still allocates space for every entry.</p></section>
-        <section className="notes-part"><h2>References and credits</h2><p><a href={reference}>GeeksforGeeks · Sparse matrix definition</a></p><p><strong>Team:</strong> {team.join(' · ')}</p></section>
+        <section className="notes-part"><h2>References and credits</h2><p><a href={reference}>GeeksforGeeks · Sparse matrix definition</a></p><p><strong>Team:</strong> <strong>{team.join(' · ')}</strong></p></section>
       </div>
       {programs.map(program=><div className="print-sheet notes-program" key={program.kind}>
         <section className="notes-part"><h2>{program.title}</h2><p>The website simulates execution. The source uses variable-length arrays{program.kind==='grid'?'.':' and the lab’s void main() signature.'} Compiler support varies.</p>
