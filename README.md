@@ -14,7 +14,7 @@ npm start
 
 Open `http://localhost:3000`. The production export contains all fonts and application assets. Open it once with the server running to let its service worker cache the presentation for an offline browser reload. The local server itself also runs without internet access after the build.
 
-Use the chapter menu or the arrow keys to navigate. Each chapter shows the explanation alongside its demonstration. Open **C program** from any teaching chapter to run or copy the sparse matrix triplet example. Space steps the current demonstration when focus is on the chapter heading or page. Home and End jump to the opening and final section. The presenter panel has notes, timing, playback speed, and a reduced-animation switch. Keyboard users can select tokens and activate their drop zones with Enter.
+Use the chapter menu or the arrow keys to navigate. Each chapter shows the explanation alongside its demonstration. Open **C program** in the 1D arrays, 2D arrays, or sparse matrix chapter to run or copy the corresponding lab example. Space steps the current demonstration when focus is on the chapter heading or page. Home and End jump to the opening and final section. The presenter panel has notes, timing, playback speed, and a reduced-animation switch. Keyboard users can select tokens and activate their drop zones with Enter.
 
 ## Verify
 

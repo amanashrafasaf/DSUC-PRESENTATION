@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { example, tripletArray, triplets, reconstruct, storage, resize, edit, reshape, swap, zeros, coordinateRows } from '../app/math.ts';
-import { sparseProgram, runProgram, source } from '../app/programs.ts';
+import { programs, runProgram, source } from '../app/programs.ts';
 import { publicWebsite } from '../app/public-links.ts';
 
 test('array swaps, rectangular resize, negative edits and reshape',()=>{
@@ -45,28 +45,21 @@ test('sharing uses a configured public URL only',()=>{
   }
 });
 
-test('the sparse matrix program compiles and matches the simulation byte for byte',async()=>{
+test('the program simulations match the supplied C output byte for byte',async()=>{
   const output=await mkdtemp(join(tmpdir(),'beyond-zero-c-'));
-  const inputs=[
-    sparseProgram.example,
-    '2 2 -5 0 0 7',
-    '2 2 0 0 0 0',
-    '2 2 1 2 3 4',
-    `8 8 ${Array(64).fill(3).join(' ')}`,
-  ];
   try {
-    const file=join(output,'demo.c'),exe=join(output,'demo');
-    await writeFile(file,source(sparseProgram));
-    const compile=spawnSync('cc',['-std=c11','-Wall','-Wextra','-Werror',file,'-o',exe],{encoding:'utf8'});
-    assert.equal(compile.status,0,compile.stderr);
-    for(const input of inputs){
-      const run=spawnSync(exe,{input,encoding:'utf8'});
-      assert.equal(run.status,0);
-      assert.equal(run.stdout,runProgram(sparseProgram,input));
+    for (const program of programs) {
+      const file=join(output,'demo.c'), exe=join(output,'demo');
+      await writeFile(file,source(program));
+      const compile=spawnSync('cc',['-std=c11',file,'-o',exe],{encoding:'utf8'});
+      assert.equal(compile.status,0,compile.stderr);
+      const custom=program.kind==='list'?['3 -5 0 7']:['2 2 -5 0 0 7','2 2 0 0 0 7','1 1 0'];
+      for (const input of [program.example,...custom]) {
+        const run=spawnSync(exe,{input,encoding:'utf8'});
+        assert.equal(run.stdout,runProgram(program,input));
+      }
+      assert.throws(()=>runProgram(program,'1.5'),/whole numbers/);
+      assert.throws(()=>runProgram(program,'9 9'),/dimensions|integers/);
     }
-    assert.throws(()=>runProgram(sparseProgram,''));
-    assert.throws(()=>runProgram(sparseProgram,'1.5'));
-    assert.throws(()=>runProgram(sparseProgram,'2 2 3 2'),/4 integers/);
-    assert.throws(()=>runProgram(sparseProgram,'9 8'),/Rows/);
   } finally {await rm(output,{recursive:true,force:true});}
 });

@@ -4,85 +4,83 @@ import { useId, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Code2, RotateCcw } from 'lucide-react';
 import type { ChapterProps } from './Foundation';
 import { ArrayChapter, ArrayIntro, Matrices, Sparsity, TwoDimensions } from './Foundation';
-import { Challenge, Conversion, MemoryLab, Reconstruction } from './Representation';
-import { Conclusion, Quiz } from './Finale';
+import { Conclusion } from './Finale';
 import { ProgramView } from './ProgramView';
-import { sparseProgram } from '../programs';
+import { programs } from '../programs';
 
 const lessons = [
   {
     definition: 'An array keeps values of the same type together under one name.',
     explanation: 'Each value is an element. Its index tells you where it belongs. C starts counting at 0.',
-    views: [['Build an array', ArrayIntro]],
+    Demo: ArrayIntro,
   },
   {
     definition: 'One index selects one value.',
     explanation: 'The declaration gives the type, name and size. Edit a value or drag it to a different position to see the C expression change.',
-    views: [['Array editor', ArrayChapter]],
+    Demo: ArrayChapter,
   },
   {
     definition: 'Two indices locate a cell.',
     explanation: 'The first index selects the row. The second selects the column. During traversal, the inner loop finishes a row before the outer loop moves on.',
-    views: [['Reshape', TwoDimensions]],
+    Demo: TwoDimensions,
   },
   {
     definition: 'A matrix is a rectangular arrangement of numbers.',
     explanation: 'Its order is rows × columns. In C, a two-dimensional array can store the entries.',
-    views: [['Matrix editor', Matrices]],
+    Demo: Matrices,
   },
   {
     definition: 'A matrix is sparse when most of its entries are zero.',
     explanation: 'The ordinary array still holds every position.',
-    views: [['Compare matrices', Sparsity]],
+    Demo: Sparsity,
   },
   {
-    definition: 'Keep each non-zero value and its row and column.',
-    explanation: 'Scan each row left to right. The 3 at (0, 2) becomes (0, 2, 3).',
-    views: [['Convert', Conversion], ['Practice', Challenge], ['Rebuild', Reconstruction]],
+    definition: 'Zeros can tell us which relationships are absent.',
+    explanation: 'Sparse matrices occur in maps, recommendations and scientific models.',
+    Demo: Applications,
   },
   {
-    definition: 'Ordinary arrays store every cell. Triplets store three integers for each non-zero cell.',
-    explanation: 'Compare the layouts at four bytes per integer. These counts represent populated data. A C array can reserve more space.',
-    views: [['Storage & uses', MemoryLab], ['Audience quiz', Quiz], ['Conclusion', Conclusion]],
+    definition: 'Count the zeros to identify a sparse matrix.',
+    explanation: 'Arrays organize values. Two indices locate a matrix entry. If zeros outnumber non-zeros, the matrix is sparse.',
+    Demo: Conclusion,
   },
 ] as const;
 
+function Applications({theory}:ChapterProps) {
+  return <div className="editorial-memory">{theory}<div className="takeaways">
+    <div><h3>Maps</h3><p>A zero can mean there is no direct road between two places.</p></div>
+    <div><h3>Recommendations</h3><p>Customers usually rate only a few of the available items.</p></div>
+    <div><h3>Advantages</h3><p>Knowing where zeros occur can help suitable algorithms skip work. Storage savings depend on how the data is stored.</p></div>
+  </div></div>;
+}
+
 export function TeachingSection({index,title,reset,chapter}:{index:number;title:string;reset:()=>void;chapter:ChapterProps}) {
   const lesson=lessons[index];
-  const [view,setView]=useState(0);
-  const [visited,setVisited]=useState([0]);
+  const {Demo}=lesson;
+  const program=index===1?programs[0]:index===2?programs[1]:index===4?programs[2]:undefined;
   const [programOpen,setProgramOpen]=useState(false);
   const [programVisited,setProgramVisited]=useState(false);
-  const [input,setInput]=useState(sparseProgram.example);
+  const [input,setInput]=useState(program?.example??'');
   const programId=useId();
   const theory=<div className="lesson-theory">
     <h2>{lesson.definition}</h2>
     <p>{lesson.explanation}</p>
   </div>;
-  function openView(next:number) {
-    setView(next);
-    setVisited(previous=>previous.includes(next)?previous:[...previous,next]);
-  }
   return <div className="teaching-section">
     <div className="lesson-header editorial-header">
       <h1 tabIndex={-1}>{title}</h1>
       <div className="lesson-actions">
         {!programOpen&&<button className="text-button reset-chapter" aria-label="Reset demo" title="Reset current demonstration" onClick={reset}><RotateCcw size={16}/> Reset</button>}
-        <button className="program-toggle" aria-expanded={programOpen} aria-controls={programVisited?programId:undefined} onClick={()=>{setProgramVisited(true);setProgramOpen(!programOpen);}}>
+        {program&&<button className="program-toggle" aria-expanded={programOpen} aria-controls={programVisited?programId:undefined} onClick={()=>{setProgramVisited(true);setProgramOpen(!programOpen);}}>
           {programOpen?<><ArrowLeft size={17}/> Back to lesson</>:<><Code2 size={18}/> C program <ArrowUpRight size={15}/></>}
-        </button>
+        </button>}
       </div>
     </div>
     <div className="lesson-composition" hidden={programOpen}>
-      {lesson.views.length>1&&<nav className="chapter-activities" aria-label="Chapter views">
-        {lesson.views.map(([label],i)=><button key={label} aria-pressed={i===view} onClick={()=>openView(i)}>{label}</button>)}
-      </nav>}
-      {lesson.views.map(([label,Demo],i)=>visited.includes(i)&&<div className="demo-view" key={label} hidden={view!==i}>
-        <Demo {...chapter} active={chapter.active&&!programOpen&&view===i} theory={i===0?theory:undefined} onSample={Demo===Conversion?setInput:undefined}/>
-      </div>)}
+      <Demo {...chapter} active={chapter.active&&!programOpen} theory={theory} onSample={program?setInput:undefined}/>
     </div>
-    {programVisited&&<div id={programId} className="expanded-program" hidden={!programOpen}>
-      <ProgramView program={sparseProgram} input={input} setInput={setInput}/>
+    {program&&programVisited&&<div id={programId} className="expanded-program" hidden={!programOpen}>
+      <ProgramView program={program} input={input} setInput={setInput}/>
     </div>}
   </div>;
 }

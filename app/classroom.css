@@ -334,3 +334,10 @@ h1,h2,.brand,.hero-title,.quiz-score,.visual-stats strong { font-family: var(--h
   .site .editorial-conversion .conversion .panel-heading { margin-bottom: 7px; }
   .site .editorial-conversion .conversion-output .layout-switch { margin-block: 2px 6px; }
 }
+
+.sparse-count { align-self: center; }
+.sparse-count h3 { font-size: clamp(23px, 2.2vw, 35px); margin-block: 18px; }
+.site .sparsity-pair { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); }
+.console-output,.notes-io pre { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+@media (max-width:850px) { .site .sparsity-pair { grid-template-columns: minmax(0,1fr); } }
+.console-output { max-height: clamp(150px, 28dvh, 275px); overflow: auto; }

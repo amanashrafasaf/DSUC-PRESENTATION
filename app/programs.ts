@@ -1,101 +1,115 @@
-import { example, reshape, triplets, type Matrix } from './math.ts';
-
-export type Program = {
-  title: string;
-  inputGuide: string;
-  example: string;
-  pages: readonly (readonly [string, string])[];
-  run: (values: number[]) => string;
-};
-
-function expectCount(values: number[], count: number) {
-  if (values.length !== count) throw new Error(`Enter ${count} integers. There are ${values.length} now.`);
-}
-function checkDimension(value: number, label: string) {
-  if (value === undefined || value < 1 || value > 8) {
-    throw new Error(`${label} must be between 1 and 8.`);
-  }
-}
-function readMatrix(values: number[]) {
-  const [rows, cols, ...items] = values;
-  checkDimension(rows, 'Rows');
-  checkDimension(cols, 'Columns');
-  expectCount(items, rows * cols);
-  return reshape(items, cols);
-}
+import { arrayValues, example, gridValues, type Matrix } from './math.ts';
 
 export const matrixInput = (m: Matrix) => `${m.length} ${m[0].length}\n${m.map(row => row.join(' ')).join('\n')}`;
-export const source = (program: Program) => program.pages.map(([, code]) => code).join('\n') + '\n';
+export const arrayInput = (a: number[]) => `${a.length}\n${a.join(' ')}`;
+
+export const programs = [
+  { title: "Single-Dimensional Array", kind: "list", example: arrayInput(arrayValues), code: String.raw`#include<stdio.h>
+void main()
+{
+    int n,i;
+    printf("enter the number of elements:");
+    scanf("%d",&n);
+    int a[n];
+    for(i=0;i<n;i++)
+    {
+        printf("Enter a[%d]: ",i);
+        scanf("%d",&a[i]);
+    }
+    for(i=0;i<n;i++)
+    {
+        printf("%d\t",a[i]);
+    }
+}` },
+  { title: "Two-Dimensional Array", kind: "grid", example: matrixInput(gridValues), code: String.raw`#include<stdio.h>
+int main()
+{
+    int r,c,i,j;
+    printf("Enter the rows and columns: ");
+    scanf("%d %d",&r,&c);
+    int a[r][c];
+    for(i=0;i<r;i++)
+    {
+        for(j=0;j<c;j++)
+        {
+            printf("Enter a [%d][%d]: ",i,j);
+            scanf("%d",&a[i][j]);
+        }
+    }
+    for(i=0;i<r;i++)
+    {
+        for(j=0;j<c;j++)
+        {
+            printf("%d\t",a[i][j]);
+        }
+        printf("\n");
+    }
+}` },
+  { title: "Sparse Matrix", kind: "sparse", example: matrixInput(example), code: String.raw`#include <stdio.h>
+void main()
+{
+    int r,c,i,j,z,nz;
+    z=nz=0;
+    printf("Enter the number of rows and columns: ");
+    scanf("%d %d",&r,&c);
+    int a[r][c];
+    for(i=0;i<r;i++)
+    {
+        for(j=0;j<c;j++)
+        {
+            printf("Enter a[%d][%d]: ",i,j);
+            scanf("%d",&a[i][j]);
+        }
+    }
+    for(i=0;i<r;i++)
+    {
+        for(j=0;j<c;j++)
+        {
+            printf("%d\t",a[i][j]);
+        }
+        printf("\n");
+    }
+    for(i=0;i<r;i++)
+    {
+        for(j=0;j<c;j++)
+        {
+            if(a[i][j]==0)
+                z++;
+            else
+                nz++;
+        }
+    }
+    if (z > nz)
+    {
+        printf("The matrix is sparse\n");
+        printf("The number of zeros is %d",z);
+    }
+    else
+        printf("The matrix is not sparse");
+}` },
+] as const;
+
+export type Program = typeof programs[number];
+export const source = (program: Program) => program.code + '\n';
 
 export function runProgram(program: Program, input: string) {
   const text = input.trim();
   if (!/^[-+]?\d+(?:\s+[-+]?\d+)*$/.test(text)) throw new Error('Enter whole numbers separated by spaces or new lines.');
-  const values = text.split(/\s+/).map(Number);
-  if (values.some(value => !Number.isInteger(value) || Math.abs(value) > 999)) {
-    throw new Error('Use integers from −999 to 999.');
-  }
-  return program.run(values);
+  const numbers = text.split(/\s+/).map(Number);
+  const list = program.kind === 'list';
+  const [rows, columns] = list ? [1, numbers[0]] : numbers;
+  const values = numbers.slice(list ? 1 : 2);
+  const limit = list ? 10 : 8;
+  if (rows < 1 || rows > limit || !(columns >= 1 && columns <= limit)) throw new Error(`Enter dimensions from 1 to ${limit}.`);
+  if (values.length !== rows * columns) throw new Error(`Enter ${rows * columns} integers after the dimensions.`);
+  if (values.some(value => value < -2147483648 || value > 2147483647)) throw new Error('Enter values in the 32-bit signed integer range.');
+
+  const sparse = program.kind === 'sparse';
+  const heading = list ? 'enter the number of elements:' : sparse ? 'Enter the number of rows and columns: ' : 'Enter the rows and columns: ';
+  const prompts = values.map((_, i) => list ? `Enter a[${i}]: ` : `Enter a${sparse ? '' : ' '}[${Math.floor(i / columns)}][${i % columns}]: `);
+  const matrix = Array.from({length: rows}, (_, i) => values.slice(i * columns, (i + 1) * columns).join('\t') + '\t');
+  const printed = matrix.join('\n') + (list ? '' : '\n');
+  const zeros = values.filter(value => value === 0).length;
+  const verdict = zeros > values.length - zeros ? `The matrix is sparse\nThe number of zeros is ${zeros}` : 'The matrix is not sparse';
+  return heading + prompts.join('') + printed + (sparse ? verdict : '');
 }
-
-const dimensionPrompt = 'Enter the number of rows and columns:';
-const matrixPrompt = 'Enter the matrix elements:';
-const outputHeading = 'Row Column Value';
-
-export const sparseProgram: Program = {
-  title: 'Represent a sparse matrix using triplets',
-  inputGuide: 'Enter rows and columns (1–8), then the values in row order.',
-  example: matrixInput(example),
-  pages: [
-    ['Read the dimensions', `/* Program to represent a sparse matrix using triplets. */
-#include <stdio.h>
-
-int main()
-{
-   int rows, cols, i, j, k = 0;
-   int a[8][8];
-   int compact[3][64];
-
-   printf("${dimensionPrompt}\\n");
-   if (scanf("%d %d", &rows, &cols) != 2)
-      return 1;
-   if (rows < 1 || rows > 8 || cols < 1 || cols > 8)
-      return 1;
-`],
-    ['Read the matrix', `   printf("${matrixPrompt}\\n");
-   for (i = 0; i < rows; i++)
-   {
-      for (j = 0; j < cols; j++)
-      {
-         if (scanf("%d", &a[i][j]) != 1)
-            return 1;
-      }
-   }
-`],
-    ['Store the non-zero entries', `   for (i = 0; i < rows; i++)
-   {
-      for (j = 0; j < cols; j++)
-      {
-         if (a[i][j] != 0)
-         {
-            compact[0][k] = i;
-            compact[1][k] = j;
-            compact[2][k] = a[i][j];
-            k++;
-         }
-      }
-   }
-`],
-    ['Display the triplets', `   printf("${outputHeading}\\n");
-   for (i = 0; i < k; i++)
-   {
-      printf("%d %d %d\\n", compact[0][i],
-             compact[1][i], compact[2][i]);
-   }
-   return 0;
-}`],
-  ],
-  run(values) {
-    const entries = triplets(readMatrix(values));
-    return [dimensionPrompt, matrixPrompt, outputHeading, ...entries.map(entry => entry.join(' '))].join('\n') + '\n';
-  },
-};

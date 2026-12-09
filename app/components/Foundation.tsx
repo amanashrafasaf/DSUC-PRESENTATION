@@ -3,8 +3,9 @@ import { useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Shuffle, ArrowRight } from 'lucide-react';
 import { edit, randomMatrix, reshape, resize, swap, zeros, example, arrayValues as tokens, gridValues, type Matrix } from '../math';
-import { DragBoard, DropZone, MatrixGrid, NumberField, Panel, Range, Token, Transport, usePlayer } from './Controls';
+import { DragBoard, DropZone, MatrixGrid, NumberField, Panel, Token, Transport, usePlayer } from './Controls';
 
+import { arrayInput, matrixInput } from '../programs';
 import { Pager } from './ProgramView';
 import Squares from './Squares';
 
@@ -30,11 +31,12 @@ export function ArrayIntro({active,noMotion,theory}:ChapterProps) {
   </div>;
 }
 
-export function ArrayChapter({noMotion,theory}:ChapterProps) {
+export function ArrayChapter({noMotion,theory,onSample}:ChapterProps) {
   const [values,setValues]=useState(tokens);
   const [selected,setSelected]=useState(0);
   function update(next:number[],index:number) {
     setValues(next);
+    onSample?.(arrayInput(next));
     setSelected(index);
   }
   function size(n:number) {
@@ -87,7 +89,7 @@ export function MatrixEditor({m,change,id,noMotion=true,position,select,extra,al
     </div>
   </>;
 }
-export function TwoDimensions({active,noMotion,speed,theory}:ChapterProps) {
+export function TwoDimensions({active,noMotion,speed,theory,onSample}:ChapterProps) {
   const [m,setM]=useState(gridValues);
   const [linear,setLinear]=useState(true);
   const [selected,setSelected]=useState(0);
@@ -95,7 +97,7 @@ export function TwoDimensions({active,noMotion,speed,theory}:ChapterProps) {
   const player=usePlayer(m.length*m[0].length,active,speed);
   const i=player.step>0?player.step-1:selected;
   const row=Math.floor(i/m[0].length),col=i%m[0].length;
-  const update=(next:Matrix)=>{setM(next);player.go(0);};
+  const update=(next:Matrix)=>{setM(next);onSample?.(matrixInput(next));player.go(0);};
   const resizeTo=(rows:number,cols:number)=>{update(resize(m,rows,cols));setSelected(0);};
   return <div className="reshape-demo">
     <Panel title="Reshape the sequence" detail={linear?'Linear sequence':`${m.length} × ${m[0].length}`}>
@@ -135,30 +137,31 @@ export function Matrices({noMotion,theory}:ChapterProps) {
   </div>;
 }
 
-const total = example.flat().length;
-const order = Array.from({length:total},(_,i)=>(i*7+11)%total);
-const dense = example.map((row,r)=>row.map((value,c)=>value||((r+c)%9+1)));
-
-export function Sparsity({theory,noMotion}:ChapterProps) {
+export function Sparsity({theory,noMotion,active,speed,onSample}:ChapterProps) {
   const [m,setM]=useState(example);
-  const [editing,setEditing]=useState(false);
-  const z=m.flat().filter(n=>n===0).length;
-  const sparse=100*z/total;
-  function update(next:Matrix){setM(next);}
-  const change=(i:number,v:number)=>update(edit(m,i,v));
+  const values=m.flat();
+  const total=values.length;
+  const player=usePlayer(total,active,speed);
+  const counted=player.step>0?values.slice(0,player.step):values;
+  const z=counted.filter(value=>value===0).length;
+  const nz=counted.length-z;
+  function update(next:Matrix){
+    setM(next);
+    onSample?.(matrixInput(next));
+    player.go(0);
+  }
   return <div className="sparsity-lesson editorial-sparsity">
     {theory}
     <div className="split sparsity-pair">
-      <Panel title="Dense example"><MatrixGrid m={dense}/></Panel>
-      <Panel title={z>total/2?'Sparse example':'Your matrix'} >
-        {editing?<DragBoard drop={(from,to)=>update(reshape(swap(m.flat(),Number(from.split('-').at(-1)),Number(to.split('-').at(-1))),5))}><MatrixGrid m={m} id="sparsity" shade animate={!noMotion} change={change}/></DragBoard>:<MatrixGrid m={m} id="sparsity" shade animate={!noMotion} onSelect={i=>change(i,m.flat()[i]===0?dense.flat()[i]:0)}/>}
-        <div className="tools"><button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?'Toggle zeros':'Edit values'}</button><button onClick={()=>update(randomMatrix(4,5))}>New example</button><button onClick={()=>{update(example);setEditing(false);}}>Reset matrix</button></div>
+      <Panel title="Edit the matrix">
+        <MatrixGrid m={m} id="sparsity" shade animate={!noMotion} select={player.step-1} change={(i,v)=>update(edit(m,i,v))}/>
+        <div className="tools"><button onClick={()=>update(randomMatrix(4,5))}>New example</button></div>
       </Panel>
-    </div>
-    <div className="sparsity-readout">
-      <Range label="Zero entries" value={z} max={total} change={n=>update(reshape(dense.flat().map((v,i)=>order[i]<n?0:m.flat()[i]||v),5))}/>
-      <div className="metrics"><div><span>Total</span><strong>{total}</strong></div><div><span>Zero</span><strong>{z}</strong></div><div><span>Non-zero</span><strong>{total-z}</strong></div><div><span>Percent zero</span><strong>{sparse}%</strong></div></div>
-
+      <aside className="sparse-count">
+        <div className="metrics"><div><span>Total</span><strong>{total}</strong></div><div><span>Zeros</span><strong>{z}</strong></div><div><span>Non-zeros</span><strong>{nz}</strong></div></div>
+        <h3 aria-live="polite">{counted.length<total?'Counting entries…':z>nz?'The matrix is sparse':'The matrix is not sparse'}</h3>
+        <Transport player={player} total={total}/>
+      </aside>
     </div>
   </div>;
 }
